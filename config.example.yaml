@@ -7,7 +7,9 @@ watch:
   poll_interval: 5
 
 classifier:
-  llm_provider: "ollama"          # ollama | claude | none
+  llm_provider: "deepseek"       # deepseek | ollama | claude | none
+  deepseek_model: "deepseek-chat"
+  deepseek_base_url: "https://api.deepseek.com"
   ollama_model: "llama3.1"
   ollama_base_url: "http://localhost:11434"
   claude_model: "claude-fable-5"

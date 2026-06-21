@@ -89,12 +89,21 @@ async def process_project(name: str, original_path: str) -> None:
                 reasoning=classification.reasoning,
             )
 
-            # ---- 4. 生成文档 ----
+            # ---- 4. LLM 摘要（让大模型总结工程功能）----
+            llm_summary = None
+            from .documentor.llm_summary import generate_llm_summary
+            try:
+                llm_summary = await generate_llm_summary(fingerprint, classification)
+            except Exception:
+                pass
+
+            # ---- 5. 生成文档 ----
             await event_bus.emit("project.doc_start", {"project_id": project_id})
             await update_project_status(session, project_id, "documenting")
 
             doc_content = await generate_document(
-                fingerprint, classification, project_path=str(project_path)
+                fingerprint, classification, project_path=str(project_path),
+                llm_summary=llm_summary,
             )
             await save_document(
                 session,
@@ -111,44 +120,16 @@ async def process_project(name: str, original_path: str) -> None:
 
             from .rag_engine.indexer import index_project
             try:
-                chunk_count = await index_project(project_id)
+                chunk_count = await index_project(project_id, project_name=name)
                 logger.info(f"[{name}] 索引完成 ({chunk_count} chunks)")
             except Exception as e:
                 logger.warning(f"[{name}] 索引失败（将继续归档）: {e}")
 
-            # ---- 6. 归档 ----
-            await event_bus.emit("project.index_start", {"project_id": project_id})
-            await update_project_status(session, project_id, "indexing")
-
-            # 将工程移动到归档目录
-            projects_root = Path(config["storage"]["projects_root"])
-            archived_path = projects_root / classification.l1
-            if classification.l2:
-                archived_path = archived_path / classification.l2
-                if classification.l3:
-                    archived_path = archived_path / classification.l3
-
-            archived_path.mkdir(parents=True, exist_ok=True)
-            target = archived_path / project_path.name
-
-            # 避免同名冲突
-            if target.exists():
-                import uuid
-                target = archived_path / f"{project_path.name}_{str(uuid.uuid4())[:8]}"
-
-            shutil.copytree(project_path, target, dirs_exist_ok=True)
-            # Windows: .git 内文件为只读，需要先改权限再删除
-            def _on_rm_error(func, path, exc_info):
-                import os as _os, stat
-                _os.chmod(path, stat.S_IWRITE)
-                func(path)
-            shutil.rmtree(project_path, onerror=_on_rm_error)
-
-            # 更新存储路径
-            project.stored_path = str(target.resolve())
+            # ---- 6. 保存路径 (不复制代码) ----
+            project.stored_path = str(project_path.resolve())
             await session.commit()
 
-            # ---- 6. 完成 ----
+            # ---- 7. 完成 ----
             await update_project_status(session, project_id, "ready")
             await event_bus.emit("project.ready", {
                 "project_id": project_id,

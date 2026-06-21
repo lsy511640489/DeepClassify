@@ -20,7 +20,7 @@ from .vector_store import add_chunks, delete_by_project
 logger = get_logger("indexer")
 
 
-async def index_project(project_id: str) -> int:
+async def index_project(project_id: str, project_name: str = "") -> int:
     """为单个工程建立全文+向量索引。
 
     Returns:
@@ -34,6 +34,12 @@ async def index_project(project_id: str) -> int:
             logger.warning(f"工程 {project_id} 无文档，跳过索引")
             return 0
 
+        # 获取工程名（如果未传入则从数据库查）
+        if not project_name:
+            from ..storage.repository import get_project
+            p = await get_project(session, project_id)
+            project_name = p.name if p else ""
+
         # 1. 分块
         chunks = chunk_document(doc.content)
         if not chunks:
@@ -46,13 +52,9 @@ async def index_project(project_id: str) -> int:
         texts = [c["text"] for c in chunks]
         chunk_ids = [f"{project_id}_{i}" for i in range(len(chunks))]
 
-        from .embedder import is_ready, embed_batch, embed_batch_async
+        from .embedder import embed_batch_async
         embeddings = None
         try:
-            # 异步加载模型（不阻塞事件循环）
-            import asyncio
-            loop = asyncio.get_running_loop()
-            await loop.run_in_executor(None, lambda: None)  # 确保 executor 可用
             embeddings = await embed_batch_async(texts)
         except Exception as e:
             logger.warning(f"嵌入失败（将仅使用关键词搜索）: {e}")
@@ -62,6 +64,7 @@ async def index_project(project_id: str) -> int:
             metadatas = [
                 {
                     "project_id": project_id,
+                    "project_name": project_name,
                     "section_title": c.get("section_title", ""),
                     "chunk_index": i,
                 }

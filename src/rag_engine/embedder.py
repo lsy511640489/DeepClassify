@@ -1,8 +1,9 @@
-"""嵌入服务 — sentence-transformers 封装，优雅降级。"""
+"""嵌入服务 — sentence-transformers 封装，离线优先。"""
 
 from __future__ import annotations
 
 import asyncio
+import os as _os
 from concurrent.futures import ThreadPoolExecutor
 
 from ..utils.config import get_config
@@ -32,34 +33,38 @@ def _load_model_sync() -> None:
     if _model is not None and _model_name == name:
         _ready = True
         return
-    if _error:
-        return  # 已尝试过且失败，不再重试
 
-    logger.info(f"加载嵌入模型: {name} ...")
+    cache_dir = _os.path.join(_os.path.dirname(config["storage"]["vectordb_path"]), "model_cache")
+
+    # 检测本地缓存 → 离线加载，不联网
+    local_only = False
+    model_dir = _os.path.join(cache_dir, "models--sentence-transformers--all-MiniLM-L6-v2")
+    if _os.path.isdir(model_dir):
+        local_only = True
+        logger.info("检测到本地模型缓存，离线加载中...")
+
+    logger.info(f"加载嵌入模型: {name} (local_only={local_only}) ...")
 
     def _do_load():
-        import os
         from sentence_transformers import SentenceTransformer
-        return SentenceTransformer(
-            name, trust_remote_code=True,
-            cache_folder=os.path.join(
-                os.path.dirname(config["storage"]["vectordb_path"]),
-                "model_cache",
-            ),
-        )
+        return SentenceTransformer(name, trust_remote_code=True,
+                                    cache_folder=cache_dir, local_files_only=local_only)
 
     import concurrent.futures
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     future = pool.submit(_do_load)
     try:
-        _model = future.result(timeout=8)
+        _model = future.result(timeout=15 if local_only else 8)
         _model_name = name
         _ready = True
         _error = None
-        dim = _model.get_sentence_embedding_dimension()
+        try:
+            dim = _model.get_embedding_dimension()
+        except AttributeError:
+            dim = _model.get_sentence_embedding_dimension()
         logger.info(f"嵌入模型已就绪 (维度: {dim})")
     except concurrent.futures.TimeoutError:
-        _error = "模型下载超时（网络不通或 huggingface 不可达）"
+        _error = "模型加载超时"
         _ready = False
         future.cancel()
         logger.warning(f"嵌入模型不可用: {_error}")
@@ -67,11 +72,10 @@ def _load_model_sync() -> None:
         _error = str(e)[:200]
         _ready = False
         logger.warning(f"嵌入模型不可用: {_error}")
-    pool.shutdown(wait=False)  # 不等待卡住的线程
+    pool.shutdown(wait=False)
 
 
 def embed_text(text: str) -> list[float]:
-    """同步嵌入（在后台线程中运行，不阻塞调用者）。"""
     _load_model_sync()
     if not _ready:
         raise RuntimeError(_error or "嵌入模型未就绪")
@@ -80,20 +84,13 @@ def embed_text(text: str) -> list[float]:
 
 
 def embed_batch(texts: list[str], batch_size: int = 32) -> list[list[float]]:
-    """批量嵌入。"""
     _load_model_sync()
     if not _ready:
         raise RuntimeError(_error or "嵌入模型未就绪")
-    vecs = _model.encode(
-        texts, normalize_embeddings=True,
-        batch_size=batch_size, show_progress_bar=False,
-    )
+    vecs = _model.encode(texts, normalize_embeddings=True, batch_size=batch_size, show_progress_bar=False)
     return vecs.tolist()
 
 
 async def embed_batch_async(texts: list[str], batch_size: int = 32) -> list[list[float]]:
-    """异步批量嵌入（不阻塞事件循环）。"""
     loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(
-        _executor, lambda: embed_batch(texts, batch_size)
-    )
+    return await loop.run_in_executor(_executor, lambda: embed_batch(texts, batch_size))

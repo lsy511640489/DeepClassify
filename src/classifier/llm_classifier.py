@@ -66,31 +66,7 @@ async def classify_with_llm(
         logger.info("LLM 分类已禁用，跳过")
         return None
 
-    provider = classifier_cfg.get("llm_provider", "ollama")
-
-    if provider == "ollama":
-        return await _classify_with_ollama(fingerprint, clues, classifier_cfg)
-    elif provider == "claude":
-        return await _classify_with_claude(fingerprint, clues, classifier_cfg)
-    else:
-        logger.warning(f"未知 LLM provider: {provider}")
-        return None
-
-
-async def _classify_with_ollama(
-    fingerprint: ProjectFingerprint,
-    clues: dict,
-    cfg: dict,
-) -> dict | None:
-    """通过 Ollama 本地模型分类。"""
-    import httpx
-
-    model = cfg.get("ollama_model", "llama3.1")
-    base_url = cfg.get("ollama_base_url", "http://localhost:11434")
-
-    # 准备源码样本
-    source_samples = _format_source_samples(fingerprint.source_samples)
-
+    # 准备 prompt
     prompt = CLASSIFY_PROMPT_TEMPLATE.format(
         l1_candidates=", ".join(get_top_level_categories()),
         taxonomy_tree=format_taxonomy_for_llm(),
@@ -103,44 +79,21 @@ async def _classify_with_ollama(
         key_dirs=", ".join(fingerprint.key_directories[:10]),
         readme_summary=fingerprint.readme_summary or "无",
         hard_clues=_format_clues(clues) if clues.get("hard_signals") else "无预筛线索",
-        source_samples=source_samples,
+        source_samples=_format_source_samples(fingerprint.source_samples),
     )
 
-    try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                f"{base_url}/api/generate",
-                json={
-                    "model": model,
-                    "prompt": prompt,
-                    "stream": False,
-                    "options": {"temperature": 0.1, "num_predict": 256},
-                },
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            response_text = data.get("response", "")
+    from ..llm_client import chat_json
+    result = await chat_json(
+        prompt=prompt,
+        system="你是代码工程分类专家。请严格按 JSON 格式输出。",
+        temperature=0.1,
+        max_tokens=512,
+    )
 
-        result = _parse_json_response(response_text)
-        if result:
-            logger.info(f"LLM 分类结果: {result['l1']}/{result.get('l2','')}/{result.get('l3','')} "
-                        f"(置信度: {result.get('confidence',0)})")
+    if result and "l1" in result:
+        logger.info(f"LLM 分类结果: {result.get('l1')}/{result.get('l2','')}/{result.get('l3','')} "
+                    f"(置信度: {result.get('confidence',0)})")
         return result
-    except httpx.ConnectError:
-        logger.warning("无法连接 Ollama 服务，请确保 Ollama 已启动")
-        return None
-    except Exception as e:
-        logger.error(f"Ollama 分类失败: {e}")
-        return None
-
-
-async def _classify_with_claude(
-    fingerprint: ProjectFingerprint,
-    clues: dict,
-    cfg: dict,
-) -> dict | None:
-    """通过 Claude API 分类（占位，后续集成 Anthropic SDK）。"""
-    logger.warning("Claude API 集成尚未实现，请使用 Ollama")
     return None
 
 

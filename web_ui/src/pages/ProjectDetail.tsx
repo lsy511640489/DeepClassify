@@ -15,6 +15,34 @@ export function ProjectDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'doc' | 'info'>('doc')
+  const [editing, setEditing] = useState(false)
+  const [editContent, setEditContent] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const startEdit = () => {
+    if (doc) { setEditContent(doc.content); setEditing(true) }
+  }
+  const cancelEdit = () => setEditing(false)
+
+  const saveEdit = async () => {
+    if (!id) return
+    setSaving(true)
+    try {
+      await fetch(`/api/v1/projects/${id}/doc`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: editContent }),
+      })
+      setDoc(prev => prev ? { ...prev, content: editContent, version: (prev.version || 0) + 1 } : null)
+      setEditing(false)
+    } catch (e) { alert('保存失败') }
+    finally { setSaving(false) }
+  }
+
+  const downloadDoc = () => {
+    if (!id) return
+    window.open(`/api/v1/projects/${id}/doc/download`, '_blank')
+  }
 
   useEffect(() => {
     if (!id) return
@@ -158,12 +186,52 @@ export function ProjectDetail() {
       {/* Tab: Document */}
       {activeTab === 'doc' && (
         doc?.content ? (
-          <div className="p-8 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-            <div className="markdown-body prose prose-sm max-w-none">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {doc.content}
-              </ReactMarkdown>
+          <div>
+            {/* Toolbar */}
+            <div className="flex gap-2 mb-3">
+              {editing ? (
+                <>
+                  <button onClick={saveEdit} disabled={saving}
+                    className="px-3 py-1.5 text-xs rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+                    {saving ? '保存中...' : '💾 保存'}
+                  </button>
+                  <button onClick={cancelEdit}
+                    className="px-3 py-1.5 text-xs rounded-lg border border-[var(--color-border)] hover:bg-[var(--color-bg)]">
+                    取消
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button onClick={startEdit}
+                    className="px-3 py-1.5 text-xs rounded-lg border border-[var(--color-border)] hover:bg-[var(--color-bg)]">
+                    ✏️ 编辑
+                  </button>
+                  <button onClick={downloadDoc}
+                    className="px-3 py-1.5 text-xs rounded-lg border border-[var(--color-border)] hover:bg-[var(--color-bg)]">
+                    📥 下载 MD
+                  </button>
+                  <span className="text-xs text-[var(--color-text-secondary)] self-center">
+                    v{doc.version || 1}
+                  </span>
+                </>
+              )}
             </div>
+            {/* Content */}
+            {editing ? (
+              <textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                className="w-full h-96 p-4 text-sm font-mono rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+              />
+            ) : (
+              <div className="p-8 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+                <div className="markdown-body prose prose-sm max-w-none">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {doc.content}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex flex-col items-center py-16 text-[var(--color-text-secondary)]">

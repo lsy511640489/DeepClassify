@@ -1,8 +1,11 @@
-"""系统路由 — 健康检查、统计、索引管理。"""
+"""系统路由 — 健康检查、统计、索引管理、文件浏览。"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import os
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...storage.database import get_session
@@ -14,7 +17,6 @@ router = APIRouter(prefix="/system", tags=["system"])
 
 @router.get("/health")
 async def health():
-    """健康检查 — 返回服务状态、已注册事件、向量库状态。"""
     from ...rag_engine.vector_store import get_count
     bus = get_event_bus()
     return {
@@ -27,13 +29,61 @@ async def health():
 
 @router.get("/stats")
 async def stats(session: AsyncSession = Depends(get_session)):
-    """获取仪表盘统计信息。"""
     return await get_stats(session)
 
 
 @router.post("/reindex")
 async def reindex():
-    """重建所有工程的搜索索引。"""
     from ...rag_engine.indexer import reindex_all
     result = await reindex_all()
     return {"status": "ok", **result}
+
+
+@router.get("/browse")
+async def browse_fs(path: str = Query(default="")):
+    """浏览文件系统目录，供前端文件夹选择器使用。"""
+    if not path:
+        # 返回 Windows 驱动器列表
+        drives = []
+        for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+            p = f"{letter}:\\"
+            if os.path.exists(p):
+                drives.append({"name": p, "path": p, "type": "drive"})
+        # 加上常用位置
+        home = str(Path.home())
+        desktop = os.path.join(home, "Desktop")
+        return {
+            "current": "",
+            "parent": None,
+            "items": drives + [
+                {"name": "桌面", "path": desktop, "type": "shortcut"},
+                {"name": "用户目录", "path": home, "type": "shortcut"},
+            ],
+        }
+
+    p = Path(path)
+    if not p.exists():
+        return {"current": path, "parent": str(p.parent) if p.parent != p else "", "items": [], "error": "路径不存在"}
+
+    if not p.is_dir():
+        p = p.parent
+
+    items = []
+    try:
+        for entry in sorted(p.iterdir(), key=lambda e: (not e.is_dir(), e.name.lower())):
+            if entry.name.startswith(".") or entry.name.startswith("$"):
+                continue
+            try:
+                is_dir = entry.is_dir()
+            except OSError:
+                continue
+            items.append({
+                "name": entry.name,
+                "path": str(entry.resolve()),
+                "type": "dir" if is_dir else "file",
+            })
+    except PermissionError:
+        pass
+
+    parent = str(p.parent) if p.parent != p else ""
+    return {"current": str(p.resolve()), "parent": parent, "items": items}

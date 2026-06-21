@@ -7,12 +7,15 @@ watch:
   poll_interval: 5              # 轮询间隔（秒）
 
 classifier:
-  llm_provider: "ollama"          # ollama | claude | none (none=纯规则模式)
-  ollama_model: "llama3.1"        # ollama 模型名
+  llm_provider: "deepseek"       # deepseek | ollama | claude | none
+  deepseek_model: "deepseek-chat" # deepseek-chat (V3) | deepseek-reasoner (R1)
+  deepseek_summary_model: "deepseek-chat"  # 摘要用更快模型
+  deepseek_base_url: "https://api.deepseek.com"
+  ollama_model: "llama3.1"
   ollama_base_url: "http://localhost:11434"
-  claude_model: "claude-fable-5"  # Claude 模型（需 API key）
-  confidence_threshold: 0.6       # 低于此置信度标记为 "需确认"
-  use_llm: true                   # 是否启用 AI 分类（关闭则降级规则模式）
+  claude_model: "claude-fable-5"
+  confidence_threshold: 0.6
+  use_llm: true
 
 documentor:
   template_dir: "./src/documentor/templates"

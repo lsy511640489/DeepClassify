@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from dotenv import load_dotenv as _load_dotenv
 
 # 默认配置文件路径（相对于项目根目录）
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config.yaml"
@@ -22,6 +23,12 @@ def load_config(config_path: str | Path | None = None) -> dict[str, Any]:
         return _config
 
     path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
+
+    # 1. 加载 .env 文件（项目根目录），指定 UTF-8 编码
+    env_file = path.parent / ".env"
+    if env_file.exists():
+        _load_dotenv(env_file, encoding="utf-8")
+
     if not path.exists():
         raise FileNotFoundError(f"配置文件不存在: {path}")
 
@@ -73,6 +80,7 @@ def _apply_env_overrides(config: dict) -> None:
     env_mapping = {
         "DEEPC_LLM_PROVIDER": "classifier.llm_provider",
         "DEEPC_OLLAMA_MODEL": "classifier.ollama_model",
+        "DEEPC_DEEPSEEK_MODEL": "classifier.deepseek_model",
         "DEEPC_API_HOST": "api.host",
         "DEEPC_API_PORT": "api.port",
         "DEEPC_DATABASE_URL": "storage.database_url",

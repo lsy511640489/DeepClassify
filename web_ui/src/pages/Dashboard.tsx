@@ -1,11 +1,12 @@
 // DeepClassify — 仪表盘首页
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useProjectStore } from '../stores/projectStore'
 import { ProjectCard } from '../components/ProjectCard'
 import { useWebSocket } from '../hooks/useWebSocket'
 import type { WsEvent } from '../types'
+import { KnowledgeGraph } from '../components/KnowledgeGraph'
 
 const CAT_COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#f97316']
 
@@ -25,6 +26,52 @@ export function Dashboard() {
     }
   })
 
+  const [regPath, setRegPath] = useState('')
+  const [regMsg, setRegMsg] = useState('')
+  const [browserOpen, setBrowserOpen] = useState(false)
+  const [browseItems, setBrowseItems] = useState<any[]>([])
+  const [browseCurrent, setBrowseCurrent] = useState('')
+  const [browseParent, setBrowseParent] = useState<string | null>(null)
+
+  const doRegister = async (path: string) => {
+    if (!path.trim()) return
+    setRegMsg('注册中...')
+    try {
+      const res = await fetch('/api/v1/projects/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setRegMsg(`已注册: ${data.name}`)
+        setRegPath('')
+        loadProjects(); loadStats()
+      } else {
+        setRegMsg(`失败: ${data.detail}`)
+      }
+    } catch { setRegMsg('网络错误') }
+    setTimeout(() => setRegMsg(''), 4000)
+  }
+
+  const loadBrowse = async (path: string) => {
+    const res = await fetch(`/api/v1/system/browse?path=${encodeURIComponent(path)}`)
+    const data = await res.json()
+    setBrowseItems(data.items || [])
+    setBrowseCurrent(data.current || '')
+    setBrowseParent(data.parent ?? null)
+  }
+
+  const handleBrowse = () => {
+    setBrowserOpen(true)
+    loadBrowse('')
+  }
+
+  const selectFolder = (path: string) => {
+    setRegPath(path)
+    setBrowserOpen(false)
+  }
+
   const recentProjects = projects.slice(0, 12)
 
   return (
@@ -33,8 +80,66 @@ export function Dashboard() {
       <div>
         <h2 className="text-2xl font-bold text-[var(--color-text)]">仪表盘</h2>
         <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-          拖入工程到 data/inbox/ 目录即可自动处理
+          输入工程文件夹路径即可自动分析
         </p>
+        <div className="flex gap-2 mt-3 mb-6">
+          <input
+            value={regPath}
+            onChange={(e) => setRegPath(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && doRegister(regPath)}
+            placeholder="粘贴工程路径 或点击浏览选择..."
+            className="flex-1 max-w-lg px-3 py-2 text-sm rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button onClick={handleBrowse}
+            className="px-3 py-2 border border-[var(--color-border)] text-sm rounded-lg hover:bg-[var(--color-bg)] transition-colors shrink-0">
+            浏览...
+          </button>
+          <button onClick={() => doRegister(regPath)}
+            className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors shrink-0">
+            注册
+          </button>
+        </div>
+        {regMsg && <p className="text-xs -mt-4 mb-6 text-[var(--color-text-secondary)]">{regMsg}</p>}
+
+        {/* Folder browser modal */}
+        {browserOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setBrowserOpen(false)}>
+            <div className="bg-[var(--color-surface)] rounded-xl shadow-xl border border-[var(--color-border)] w-[500px] max-h-[60vh] flex flex-col" onClick={e => e.stopPropagation()}>
+              <div className="p-3 border-b border-[var(--color-border)] flex items-center justify-between">
+                <span className="text-sm font-medium truncate">{browseCurrent || '此电脑'}</span>
+                <button onClick={() => setBrowserOpen(false)} className="text-gray-400 hover:text-gray-600 text-lg">&times;</button>
+              </div>
+              <div className="flex-1 overflow-auto p-2">
+                {browseParent !== null && (
+                  <button onClick={() => loadBrowse(browseParent || '')}
+                    className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm text-blue-600 hover:bg-blue-50">
+                    📁 .. (上级目录)
+                  </button>
+                )}
+                {browseItems.map((item: any) => (
+                  <button key={item.path}
+                    onClick={() => item.type === 'dir' || item.type === 'drive' || item.type === 'shortcut'
+                      ? loadBrowse(item.path)
+                      : null}
+                    onDoubleClick={() => (item.type === 'dir' || item.type === 'drive') && selectFolder(item.path)}
+                    className="flex items-center gap-2 w-full px-3 py-1.5 rounded-lg text-sm hover:bg-gray-100 text-left">
+                    <span>{item.type === 'dir' || item.type === 'drive' ? '📁' : item.type === 'shortcut' ? '🔗' : '📄'}</span>
+                    <span className="truncate">{item.name}</span>
+                    {(item.type === 'dir' || item.type === 'drive') && (
+                      <button onClick={(e) => { e.stopPropagation(); selectFolder(item.path) }}
+                        className="ml-auto px-2 py-0.5 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 shrink-0">
+                        选择
+                      </button>
+                    )}
+                  </button>
+                ))}
+              </div>
+              <div className="p-2 border-t border-[var(--color-border)] text-xs text-gray-400 text-center">
+                双击文件夹选择 · 单击进入子目录
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Stats */}
@@ -43,6 +148,12 @@ export function Dashboard() {
         <StatCard label="已完成" value={stats?.ready_projects ?? '-'} color="green" />
         <StatCard label="处理中" value={stats?.processing_projects ?? '-'} color="yellow" />
         <StatCard label="分类覆盖" value={stats ? Object.keys(stats.categories).length : '-'} color="purple" />
+      </div>
+
+      {/* Knowledge Graph */}
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+        <h3 className="font-semibold text-sm mb-2">知识图谱</h3>
+        <KnowledgeGraph />
       </div>
 
       {/* Category chart + project grid */}

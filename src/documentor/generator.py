@@ -9,6 +9,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from ..classifier.rules.base import ClassificationResult
 from ..scanner.fingerprint import ProjectFingerprint
+from ..utils.config import get_config
 from ..utils.logging import get_logger
 
 logger = get_logger("documentor")
@@ -33,16 +34,15 @@ async def generate_document(
     fingerprint: ProjectFingerprint,
     classification: ClassificationResult,
     project_path: str = "",
+    llm_summary: str | None = None,
 ) -> str:
     """生成 Markdown 文档内容。
 
     Args:
         fingerprint: 工程指纹
         classification: 分类结果
-        project_path: 工程原始路径（用于文档记录）
-
-    Returns:
-        完整的 Markdown 文档字符串
+        project_path: 工程原始路径
+        llm_summary: LLM 生成的功能摘要（优先使用，None 则自动生成）
     """
     env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)))
     template_name = TEMPLATE_MAP.get(classification.l1, "default.md.j2")
@@ -60,12 +60,28 @@ async def generate_document(
     # MCU 信息（嵌入式专属）
     mcu_info = _extract_mcu_info(fingerprint) if classification.l1 == "embedded" else None
 
-    # 摘要
-    summary = fingerprint.readme_summary or _auto_summary(fingerprint, classification)
+    # 三个独立摘要来源
+    readme_overview = fingerprint.readme_summary or None
+    rule_overview = _auto_summary(fingerprint, classification)
+    llm_overview = llm_summary  # None 表示 LLM 未启用/失败
+
+    # 诊断 LLM 失败原因
+    llm_disabled_reason = None
+    if not llm_overview:
+        cfg = get_config()["classifier"]
+        if not cfg.get("use_llm", True):
+            llm_disabled_reason = "LLM 已关闭（config.yaml → use_llm: false）"
+        elif cfg.get("llm_provider") == "deepseek" and not __import__("os").environ.get("DEEPSEEK_API_KEY"):
+            llm_disabled_reason = "未设置 DEEPSEEK_API_KEY（检查 .env 文件）"
+        else:
+            llm_disabled_reason = "API 调用失败或超时（检查网络和 DeepSeek 余额）"
 
     context = {
         "name": fingerprint.name,
-        "summary": summary,
+        "readme_overview": readme_overview,
+        "rule_overview": rule_overview,
+        "llm_overview": llm_overview,
+        "llm_disabled_reason": llm_disabled_reason,
         "l1_label": _get_label(classification.l1),
         "l2_label": _get_label(classification.l2) if classification.l2 else None,
         "l3_label": _get_label(classification.l3) if classification.l3 else None,

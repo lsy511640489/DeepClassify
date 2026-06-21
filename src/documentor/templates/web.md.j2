@@ -1,8 +1,19 @@
 # {{ name }}
 
 ## 📋 概述
-
-{{ summary }}
+{% if readme_overview %}
+### 📄 README 概述
+{{ readme_overview }}
+{% endif %}
+{% if llm_overview %}
+### 🤖 LLM 概述
+{{ llm_overview }}
+{% elif llm_disabled_reason %}
+### 🤖 LLM 概述（暂不可用）
+> {{ llm_disabled_reason }}
+{% endif %}
+### 📋 规则概述
+{{ rule_overview }}
 
 ## 🏷️ 分类
 

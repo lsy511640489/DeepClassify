@@ -15,7 +15,33 @@ from ...storage.repository import (
     update_project_status,
 )
 
+from pydantic import BaseModel
+
 router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+class RegisterRequest(BaseModel):
+    path: str
+
+
+@router.post("/register")
+async def register_project(req: RegisterRequest):
+    """通过路径注册新工程（不复制代码，只分析+生成文档+索引）。"""
+    from pathlib import Path
+    p = Path(req.path)
+    if not p.exists():
+        raise HTTPException(status_code=400, detail=f"路径不存在: {req.path}")
+    if not p.is_dir():
+        raise HTTPException(status_code=400, detail="路径必须是文件夹")
+
+    from ...utils.event_bus import get_event_bus
+    bus = get_event_bus()
+    await bus.emit("project.detected", {
+        "name": p.name,
+        "original_path": str(p.resolve()),
+        "stored_path": "",
+    })
+    return {"status": "registered", "name": p.name, "path": str(p.resolve())}
 
 
 @router.get("")
@@ -105,6 +131,42 @@ async def get_project_doc_route(
         "generated_at": doc.generated_at.isoformat() if doc.generated_at else None,
         "version": doc.version,
     }
+
+
+class UpdateDocRequest(BaseModel):
+    content: str
+
+
+@router.put("/{project_id}/doc")
+async def update_project_doc_route(
+    project_id: str,
+    req: UpdateDocRequest,
+    session: AsyncSession = Depends(get_session),
+):
+    """更新工程的 MD 文档内容（用户手动编辑）。"""
+    doc = await save_document(session, project_id, content=req.content)
+    if not doc:
+        raise HTTPException(status_code=404, detail="工程不存在")
+    return {"status": "updated", "project_id": project_id, "version": doc.version}
+
+
+@router.get("/{project_id}/doc/download")
+async def download_project_doc_route(
+    project_id: str,
+    session: AsyncSession = Depends(get_session),
+):
+    """下载 MD 文档为文件。"""
+    from fastapi.responses import PlainTextResponse
+    doc = await get_document(session, project_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="文档不存在")
+    p = await get_project(session, project_id)
+    filename = (p.name if p else "project") + ".md"
+    return PlainTextResponse(
+        content=doc.content,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
 
 
 @router.post("/{project_id}/reclassify")

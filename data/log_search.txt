@@ -1,0 +1,20 @@
+[17:51:49] INFO    deepclassify.llm_classifier | LLM ????: embedded/esp32/pid-controller (???: 0.9)
+[17:51:49] INFO    deepclassify.classifier | ???? (LLM): embedded/esp32/pid-controller conf=0.36
+[17:51:52] INFO    deepclassify.llm_summary | LLM ?????? (165 ?)
+[17:53:01] INFO    deepclassify.classifier | LLM ?????????????
+[17:54:20] INFO    deepclassify.llm_classifier | LLM ????: ai-ml/custom-agent/embedded-interview (???: 0.9)
+[17:54:20] INFO    deepclassify.classifier | ???? (LLM): ai-ml/custom-agent/embedded-interview conf=0.27
+[17:55:40] INFO    deepclassify.llm_classifier | LLM ????: embedded/freertos/kernel (???: 0.99)
+[17:55:40] INFO    deepclassify.classifier | ???? (LLM): embedded/freertos/kernel conf=0.69
+[17:55:44] INFO    deepclassify.llm_summary | LLM ?????? (102 ?)
+[17:57:15] INFO    deepclassify.watcher | ??????: C:\Users\lsy\Desktop\deepClassify\data\inbox\HelloWorld
+[17:57:25] INFO    deepclassify.watcher | ??????: C:\Users\lsy\Desktop\deepClassify\data\inbox\HelloWorld?????
+[17:57:25] INFO    deepclassify.pipeline | [HelloWorld] ?????: 37e59085-8b13-44e7-8222-f33421e432be
+[17:57:25] INFO    deepclassify.pipeline | [HelloWorld] ????: 2 ??, ESP-IDF, PlatformIO, React, VHDL-Project, Zephyr
+[17:57:34] INFO    deepclassify.classifier | LLM ?????????????
+[17:57:34] INFO    deepclassify.pipeline | [HelloWorld] ????: other/unknown/None (???: 0.00)
+[17:57:41] INFO    deepclassify.documentor | ??????: HelloWorld (588 ??)
+[17:57:41] INFO    deepclassify.pipeline | [HelloWorld] ?????? (588 ??)
+[17:57:41] INFO    deepclassify.pipeline | [HelloWorld] ???? (5 chunks)
+Message: '[HelloWorld] \u2705 ????!'
+[17:57:42] INFO    deepclassify.handler | ??? project.detected ??: HelloWorld
