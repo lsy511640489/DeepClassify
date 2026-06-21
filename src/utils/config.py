@@ -1,0 +1,105 @@
+"""配置加载模块 — 从 config.yaml 读取并验证全部配置。"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+# 默认配置文件路径（相对于项目根目录）
+DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config.yaml"
+
+# 配置单例
+_config: dict[str, Any] | None = None
+
+
+def load_config(config_path: str | Path | None = None) -> dict[str, Any]:
+    """加载 YAML 配置文件，返回配置字典（单例缓存）。"""
+    global _config
+    if _config is not None:
+        return _config
+
+    path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
+    if not path.exists():
+        raise FileNotFoundError(f"配置文件不存在: {path}")
+
+    with open(path, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f)
+
+    # 解析相对路径为绝对路径（以项目根目录为基准）
+    project_root = path.parent
+    _resolve_paths(raw, project_root)
+
+    # 应用环境变量覆盖（DEEPC_ 前缀）
+    _apply_env_overrides(raw)
+
+    _config = raw
+    return raw
+
+
+def get_config() -> dict[str, Any]:
+    """获取已加载的配置（需先调用 load_config）。"""
+    if _config is None:
+        return load_config()
+    return _config
+
+
+def reload_config(config_path: str | Path | None = None) -> dict[str, Any]:
+    """强制重新加载配置。"""
+    global _config
+    _config = None
+    return load_config(config_path)
+
+
+def _resolve_paths(config: dict, project_root: Path) -> None:
+    """将配置中的相对路径转为绝对路径。"""
+    path_keys = {
+        "watch.inbox_path",
+        "documentor.template_dir",
+        "storage.projects_root",
+        "storage.docs_root",
+        "storage.vectordb_path",
+    }
+    for key in path_keys:
+        val = _get_nested(config, key)
+        if val and not os.path.isabs(val):
+            _set_nested(config, key, str(project_root / val))
+
+
+def _apply_env_overrides(config: dict) -> None:
+    """应用环境变量覆盖（DEEPC_ 前缀）。"""
+    env_mapping = {
+        "DEEPC_LLM_PROVIDER": "classifier.llm_provider",
+        "DEEPC_OLLAMA_MODEL": "classifier.ollama_model",
+        "DEEPC_API_HOST": "api.host",
+        "DEEPC_API_PORT": "api.port",
+        "DEEPC_DATABASE_URL": "storage.database_url",
+    }
+    for env_key, config_path in env_mapping.items():
+        if env_key in os.environ:
+            _set_nested(config, config_path, os.environ[env_key])
+
+    # 端口号需要转为 int
+    if "DEEPC_API_PORT" in os.environ:
+        _set_nested(config, "api.port", int(os.environ["DEEPC_API_PORT"]))
+
+
+def _get_nested(d: dict, key: str) -> Any:
+    """获取嵌套字典值，key 用 '.' 分隔。"""
+    keys = key.split(".")
+    for k in keys:
+        if isinstance(d, dict):
+            d = d.get(k)
+        else:
+            return None
+    return d
+
+
+def _set_nested(d: dict, key: str, value: Any) -> None:
+    """设置嵌套字典值，key 用 '.' 分隔。"""
+    keys = key.split(".")
+    for k in keys[:-1]:
+        d = d.setdefault(k, {})
+    d[keys[-1]] = value

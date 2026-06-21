@@ -1,0 +1,39 @@
+# DeepClassify 配置文件模板
+# 复制为 config.yaml 后修改
+
+watch:
+  inbox_path: "./data/inbox"
+  debounce_seconds: 10
+  poll_interval: 5
+
+classifier:
+  llm_provider: "ollama"          # ollama | claude | none
+  ollama_model: "llama3.1"
+  ollama_base_url: "http://localhost:11434"
+  claude_model: "claude-fable-5"
+  confidence_threshold: 0.6
+  use_llm: true
+
+documentor:
+  template_dir: "./src/documentor/templates"
+  max_files_to_read: 50
+  max_source_lines: 200
+
+rag:
+  embedding_model: "all-MiniLM-L6-v2"
+  chunk_size: 1000
+  chunk_overlap: 200
+  top_k: 10
+
+storage:
+  database_url: "sqlite+aiosqlite:///data/database.sqlite"
+  projects_root: "./data/projects"
+  docs_root: "./data/docs"
+  vectordb_path: "./data/vectordb"
+
+api:
+  host: "127.0.0.1"
+  port: 8765
+
+ui:
+  dev_port: 5173

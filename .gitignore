@@ -1,0 +1,42 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Runtime data (keep .gitkeep)
+data/inbox/*
+data/projects/*
+data/docs/*
+data/vectordb/*
+data/logs/*
+data/database.sqlite
+!data/.gitkeep
+
+# Node
+web_ui/node_modules/
+web_ui/dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+
+# Test
+.pytest_cache/
+.coverage
+htmlcov/

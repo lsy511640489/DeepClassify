@@ -1,0 +1,57 @@
+# {{ name }}
+
+## 📋 概述
+
+{{ summary }}
+
+## 🏷️ 分类
+
+- **一级分类**: {{ l1_label }}
+{% if l2_label %}- **二级分类**: {{ l2_label }}{% endif %}
+{% if l3_label %}- **三级分类**: {{ l3_label }}{% endif %}
+- **置信度**: {{ "%.0f" | format(confidence * 100) }}%
+{% if reasoning %}- **判断依据**: {{ reasoning }}{% endif %}
+
+## 🛠️ 技术栈
+
+- **语言**: {{ languages }}
+{% if frameworks %}- **框架**: {{ frameworks }}{% endif %}
+{% if build_systems %}- **构建系统**: {{ build_systems }}{% endif %}
+
+{% if dependencies %}
+## 📦 依赖
+
+{% for dep in dependencies[:15] %}- `{{ dep }}`
+{% endfor %}{% if dependencies | length > 15 %}
+- ... 共 {{ dependencies | length }} 个
+{% endif %}
+{% endif %}
+
+## 📁 工程结构
+
+{% if key_files %}
+### 关键文件
+{% for f in key_files[:10] %}
+- `{{ f.path }}` ({{ f.type }})
+{% endfor %}
+{% endif %}
+
+{% if key_directories %}
+### 关键目录
+{% for d in key_directories %}
+- `{{ d }}/`
+{% endfor %}
+{% endif %}
+
+## 📊 统计
+
+| 指标 | 值 |
+|------|-----|
+| 总文件数 | {{ total_files }} |
+| 代码行数 | {{ code_lines }} |
+| 工程大小 | {{ size_mb }} MB |
+| 目录深度 | {{ tree_depth }} 层 |
+
+---
+
+*此文档由 DeepClassify 自动生成于 {{ generated_at }}*

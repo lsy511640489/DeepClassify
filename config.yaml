@@ -1,0 +1,39 @@
+# DeepClassify 主配置文件
+# 修改后重启服务生效
+
+watch:
+  inbox_path: "./data/inbox"
+  debounce_seconds: 10          # 文件夹无变化后等待时间
+  poll_interval: 5              # 轮询间隔（秒）
+
+classifier:
+  llm_provider: "ollama"          # ollama | claude | none (none=纯规则模式)
+  ollama_model: "llama3.1"        # ollama 模型名
+  ollama_base_url: "http://localhost:11434"
+  claude_model: "claude-fable-5"  # Claude 模型（需 API key）
+  confidence_threshold: 0.6       # 低于此置信度标记为 "需确认"
+  use_llm: true                   # 是否启用 AI 分类（关闭则降级规则模式）
+
+documentor:
+  template_dir: "./src/documentor/templates"
+  max_files_to_read: 50           # 分析时最多读取的源文件数
+  max_source_lines: 200          # 每个源文件最多读取行数
+
+rag:
+  embedding_model: "all-MiniLM-L6-v2"
+  chunk_size: 1000
+  chunk_overlap: 200
+  top_k: 10
+
+storage:
+  database_url: "sqlite+aiosqlite:///data/database.sqlite"
+  projects_root: "./data/projects"
+  docs_root: "./data/docs"
+  vectordb_path: "./data/vectordb"
+
+api:
+  host: "127.0.0.1"
+  port: 8765
+
+ui:
+  dev_port: 5173

@@ -1,0 +1,157 @@
+# DeepClassify 分类体系定义
+# 用户可自由编辑此文件来扩展分类树
+# LLM 在分类时可以创建此树中不存在的子类
+
+taxonomy:
+  embedded:
+    label: "嵌入式系统"
+    icon: "cpu"
+    children:
+      stm32:
+        label: "STM32"
+        children: [motor-control, iot-sensor, communication, display, power, general]
+      arduino:
+        label: "Arduino"
+        children: [sensor, actuator, communication]
+      esp32:
+        label: "ESP32"
+        children: [iot, ble-wifi, audio]
+      zynq:
+        label: "Zynq"
+        children: [hls, baremetal, linux-petalinux]
+      risc-v:
+        label: "RISC-V"
+        children: []
+      other-mcu:
+        label: "其他MCU"
+        children: []
+
+  ai-ml:
+    label: "AI / 机器学习"
+    icon: "brain"
+    children:
+      agent:
+        label: "Agent 系统"
+        children: [langchain, autogpt, custom-agent, multi-agent]
+      llm:
+        label: "大语言模型"
+        children: [fine-tuning, inference, rag]
+      cv:
+        label: "计算机视觉"
+        children: []
+      nlp:
+        label: "自然语言处理"
+        children: []
+      training-pipeline:
+        label: "训练流水线"
+        children: []
+      data-processing:
+        label: "数据处理"
+        children: []
+
+  web:
+    label: "Web 开发"
+    icon: "globe"
+    children:
+      frontend:
+        label: "前端"
+        children: [react, vue, angular, static]
+      backend:
+        label: "后端"
+        children: [fastapi, flask-django, express, spring]
+      fullstack:
+        label: "全栈"
+        children: [nextjs, nuxt]
+      extension:
+        label: "浏览器插件"
+        children: []
+
+  mobile:
+    label: "移动开发"
+    icon: "smartphone"
+    children:
+      android:
+        label: "Android"
+        children: []
+      ios:
+        label: "iOS"
+        children: []
+      flutter:
+        label: "Flutter"
+        children: []
+      react-native:
+        label: "React Native"
+        children: []
+
+  fpga:
+    label: "FPGA / 数字逻辑"
+    icon: "chip"
+    children:
+      verilog:
+        label: "Verilog"
+        children: []
+      vhdl:
+        label: "VHDL"
+        children: []
+      hls:
+        label: "HLS"
+        children: []
+      system-verilog:
+        label: "SystemVerilog"
+        children: []
+
+  system:
+    label: "系统 / 底层"
+    icon: "terminal"
+    children:
+      linux-kernel:
+        label: "Linux 内核"
+        children: []
+      driver:
+        label: "驱动开发"
+        children: []
+      rtos:
+        label: "RTOS"
+        children: []
+      bootloader:
+        label: "Bootloader"
+        children: []
+
+  tool:
+    label: "工具 / 脚本"
+    icon: "wrench"
+    children:
+      cli:
+        label: "CLI 工具"
+        children: []
+      automation:
+        label: "自动化"
+        children: []
+      devops:
+        label: "DevOps"
+        children: []
+      data-analysis:
+        label: "数据分析"
+        children: []
+
+  library:
+    label: "库 / SDK"
+    icon: "package"
+    children:
+      c-cpp:
+        label: "C/C++"
+        children: []
+      python:
+        label: "Python"
+        children: []
+      other-lang:
+        label: "其他语言"
+        children: []
+
+  other:
+    label: "其他 / 未分类"
+    icon: "folder"
+    children:
+      unknown:
+        label: "待分类"
+        children: []
