@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DeepClassify.App.ViewModels"
+        x:Class="DeepClassify.App.MainWindow"
+        Title="DeepClassify — 代码工程管理" Width="1280" Height="800"
+        MinWidth="960" MinHeight="600"
+        Background="{DynamicResource SystemRegionBrush}">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <DockPanel>
+        <!-- Sidebar -->
+        <Border DockPanel.Dock="Left" Width="200"
+                Background="#1e293b" Padding="12">
+            <StackPanel Spacing="4">
+                <TextBlock Text="DeepClassify" FontSize="18" FontWeight="Bold"
+                           Foreground="White" Margin="0,0,0,16" />
+                <Button Content="📊 仪表盘" Command="{Binding NavigateCommand}"
+                        CommandParameter="dashboard"
+                        Background="Transparent" Foreground="#cbd5e1"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
+                <Button Content="📂 浏览" Command="{Binding NavigateCommand}"
+                        CommandParameter="browse"
+                        Background="Transparent" Foreground="#cbd5e1"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
+                <Button Content="🔍 搜索" Command="{Binding NavigateCommand}"
+                        CommandParameter="search"
+                        Background="Transparent" Foreground="#cbd5e1"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
+                <Button Content="⚙️ 设置" Command="{Binding NavigateCommand}"
+                        CommandParameter="settings"
+                        Background="Transparent" Foreground="#cbd5e1"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
+            </StackPanel>
+        </Border>
+
+        <!-- Content -->
+        <ContentControl Content="{Binding CurrentView}" />
+    </DockPanel>
+</Window>

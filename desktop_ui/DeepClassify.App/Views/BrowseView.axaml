@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DeepClassify.App.ViewModels"
+             x:Class="DeepClassify.App.Views.BrowseView">
+    <Design.DataContext><vm:BrowseViewModel /></Design.DataContext>
+
+    <DockPanel Margin="24">
+        <TextBlock DockPanel.Dock="Top" Text="浏览文档" FontSize="24" FontWeight="Bold" Margin="0,0,0,4" />
+        <TextBlock DockPanel.Dock="Top" Text="data/projects/ 下的工程总结 MD" FontSize="13" Foreground="Gray" Margin="0,0,0,12" />
+
+        <!-- Back button -->
+        <Button DockPanel.Dock="Top" Content="← 返回文件列表" Command="{Binding GoBackCommand}"
+                IsVisible="{Binding IsViewingFile}" Margin="0,0,0,8"
+                Padding="12,6" CornerRadius="6" />
+
+        <Grid ColumnDefinitions="260,*">
+            <!-- File Tree -->
+            <Border Grid.Column="0" CornerRadius="8" Padding="12"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                <ScrollViewer>
+                    <TreeView ItemsSource="{Binding Tree}">
+                        <TreeView.ItemTemplate>
+                            <TreeDataTemplate ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Horizontal" Spacing="4" Margin="2">
+                                    <TextBlock Text="📄" IsVisible="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Text="📁" IsVisible="{Binding Path, Converter={x:Static ObjectConverters.IsNull}}" />
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </TreeDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </ScrollViewer>
+            </Border>
+
+            <!-- MD Content -->
+            <ScrollViewer Grid.Column="1" Margin="12,0,0,0" IsVisible="{Binding IsViewingFile}">
+                <Border CornerRadius="8" Padding="16"
+                        Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                    <SelectableTextBlock Text="{Binding MdContent}" FontFamily="Consolas"
+                                         FontSize="13" TextWrapping="Wrap" />
+                </Border>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

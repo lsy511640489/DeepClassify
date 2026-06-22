@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DeepClassify.App.ViewModels"
+             x:Class="DeepClassify.App.Views.SettingsView">
+    <Design.DataContext><vm:SettingsViewModel /></Design.DataContext>
+    <StackPanel Spacing="16" Margin="24">
+        <TextBlock Text="设置" FontSize="24" FontWeight="Bold" />
+        <TextBlock Text="系统配置与偏好" FontSize="13" Foreground="Gray" />
+        <Border CornerRadius="8" Padding="16"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="暗色模式" FontWeight="SemiBold" />
+                <ToggleSwitch IsChecked="{Binding DarkMode}" />
+            </StackPanel>
+        </Border>
+        <Border CornerRadius="8" Padding="16"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="数据管理" FontWeight="SemiBold" />
+                <TextBlock Text="重建所有工程的搜索索引" FontSize="12" Foreground="Gray" />
+                <Button Content="重建全部索引" Command="{Binding ReindexCommand}"
+                        Background="#2563eb" Foreground="White" Padding="16,8"
+                        CornerRadius="6" HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding ReindexStatus}" FontSize="11" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

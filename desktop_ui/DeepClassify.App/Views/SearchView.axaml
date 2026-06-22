@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DeepClassify.App.ViewModels"
+             x:Class="DeepClassify.App.Views.SearchView">
+    <Design.DataContext><vm:SearchViewModel /></Design.DataContext>
+    <StackPanel Spacing="12" Margin="24">
+        <TextBlock Text="搜索工程" FontSize="24" FontWeight="Bold" />
+        <TextBlock Text="自然语言语义搜索" FontSize="13" Foreground="Gray" />
+        <DockPanel Spacing="8">
+            <TextBox Text="{Binding Query}" Watermark="描述你想找的工程..." Padding="10,8" Width="400" />
+            <Button Content="搜索" Command="{Binding SearchCommand}"
+                    Background="#2563eb" Foreground="White" Padding="20,8" CornerRadius="6" />
+        </DockPanel>
+        <TextBlock Text="{Binding Total, StringFormat='{}找到 {0} 个结果'}"
+                   IsVisible="{Binding HasSearched}" FontSize="13" Foreground="Gray" />
+        <ItemsControl ItemsSource="{Binding Results}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border CornerRadius="8" Padding="12" Margin="0,4"
+                            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold" FontSize="15" />
+                            <TextBlock Text="{Binding Source}" FontSize="11" Foreground="Gray" />
+                            <TextBlock Text="{Binding BestScore, StringFormat='{}{0:P0}'}" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>
