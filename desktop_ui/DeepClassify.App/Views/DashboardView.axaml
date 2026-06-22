@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DeepClassify.App.ViewModels"
+             xmlns:views="using:DeepClassify.App.Views"
              x:Class="DeepClassify.App.Views.DashboardView">
     <Design.DataContext><vm:DashboardViewModel /></Design.DataContext>
 
@@ -19,6 +20,12 @@
             </DockPanel>
             <TextBlock Text="{Binding StatusMsg}" FontSize="11" Foreground="Gray"
                        IsVisible="{Binding StatusMsg, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <!-- Knowledge Graph -->
+            <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    CornerRadius="8" Padding="4" Height="300">
+                <views:KnowledgeGraphView x:Name="GraphView" />
+            </Border>
 
             <!-- Stats -->
             <WrapPanel Spacing="12">

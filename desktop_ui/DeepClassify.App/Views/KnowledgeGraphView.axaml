@@ -12,15 +12,10 @@
                     PointerReleased="OnPointerReleased"
                     PointerWheelChanged="OnWheel" />
             <!-- Legend -->
-            <Border Background="#f8fafc" CornerRadius="6" Padding="8,4"
-                    HorizontalAlignment="Left" VerticalAlignment="Top"
+            <!-- Legend浮动图例 -->
+            <Border x:Name="LegendPanel" Background="#f8fafc" CornerRadius="6"
+                    Padding="8,4" HorizontalAlignment="Left" VerticalAlignment="Top"
                     Margin="8">
-                <Border.Styles>
-                    <Style Selector="Border">
-                        <Setter Property="Opacity" Value="0" />
-                        <Setter Property="IsVisible" Value="False" />
-                    </Style>
-                </Border.Styles>
                 <ItemsControl ItemsSource="{Binding Legend}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
