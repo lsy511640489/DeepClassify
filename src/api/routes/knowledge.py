@@ -1,14 +1,12 @@
-"""知识图谱路由 — 工程节点按分类着色。"""
+"""知识图谱路由 — 基于 data/projects/ 下的 MD 文件。"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from pathlib import Path as _Path
 
-from ...storage.database import get_session
-from ...storage.models import Classification, Project
+from fastapi import APIRouter
+
+from ...utils.config import get_config
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
 
@@ -27,45 +25,48 @@ CAT_COLORS: dict[str, str] = {
 
 
 @router.get("/graph")
-async def get_graph(session: AsyncSession = Depends(get_session)):
-    """返回知识图谱：每个工程一个节点，颜色按一级分类，点击跳详情。"""
-    result = await session.execute(
-        select(Project)
-        .options(selectinload(Project.classifications))
-        .where(Project.status == "ready")
-    )
-    projects = result.scalars().all()
-
+async def get_graph():
+    """基于 data/projects/ 下的 MD 文件生成知识图谱。"""
+    config = get_config()
+    root = _Path(config["storage"]["projects_root"])
     nodes: list[dict] = []
-    edges: list[dict] = []
+    seen: set[str] = set()
 
-    for p in projects:
-        # 获取当前分类
-        current_cls = None
-        for c in (p.classifications or []):
-            if c.is_current:
-                current_cls = c
-                break
+    for md_file in sorted(root.rglob("*.md")):
+        rel = md_file.relative_to(root)
+        parts = rel.parts  # e.g. ("embedded", "stm32", "Test.md")
 
-        l1 = current_cls.category_l1 if current_cls else "other"
-        color = CAT_COLORS.get(l1, "#94a3b8")
+        l1 = parts[0] if len(parts) > 0 else "other"
+        l2 = parts[1] if len(parts) > 1 else None
 
-        # 文件数决定节点大小
+        name = md_file.stem
+        if name in seen:
+            continue
+        seen.add(name)
+
+        # 已知分类用预设色，未知分类用哈希色
+        if l1 in CAT_COLORS:
+            color = CAT_COLORS[l1]
+        else:
+            h = 0
+            for c in l1: h = ((h * 31) + ord(c)) & 0xffff
+            color = f"hsl({h % 360}, 65%, 55%)"
+
+        # 文件大小决定节点半径
         try:
-            meta = p.metadata_
-            fc = meta.file_count if meta else 0
-        except Exception:
-            fc = 0
-
-        size = max(50, min(60, 48 + (fc ** 0.25) if fc > 0 else 50))
+            size = md_file.stat().st_size
+        except OSError:
+            size = 0
+        r = max(80, min(150, 70 + (size / 300) ** 0.35)) if size > 0 else 80
 
         nodes.append({
-            "id": p.id,
-            "label": p.name,
+            "id": str(md_file.resolve()),
+            "label": name,
             "category": l1,
+            "l2": l2,
             "color": color,
-            "size": size,
-            "fileCount": fc,
+            "size": round(r, 1),
+            "fileCount": int(size),
         })
 
-    return {"nodes": nodes, "edges": edges}
+    return {"nodes": nodes, "edges": []}

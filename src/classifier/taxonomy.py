@@ -52,14 +52,14 @@ def get_category_children(cat_key: str) -> list[str]:
 
 
 def validate_path(path: list[str]) -> bool:
-    """验证分类路径在分类树中是否合法（允许 LLM 创建新叶子节点）。"""
+    """验证分类路径在分类树中是否合法（允许 LLM 创建任意新类别）。"""
     if not path:
         return False
     tax = load_taxonomy()
 
-    # 一级必须在树中
+    # LLM 可以自由创建新的一级/二级/三级分类
     if path[0] not in tax:
-        return False
+        return True  # AI 自创的新一级分类，允许
 
     if len(path) >= 2:
         l1 = tax[path[0]]
@@ -97,5 +97,5 @@ def format_taxonomy_for_llm() -> str:
                         lines.append(f"    - `{l3}`")
             else:
                 lines.append(f"  - `{l2_key}`")
-    lines.append("\n你可以创建新的 l2 / l3 子类，但 l1 建议从上述列表中选择。")
+    lines.append("\n你可以自由创建新的 l1 / l2 / l3 分类。如果工程不符合任何已有类别，请创建最能描述它的新类别。")
     return "\n".join(lines)

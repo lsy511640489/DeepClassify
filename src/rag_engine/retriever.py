@@ -43,11 +43,13 @@ async def search(query: str, top_k: int | None = None) -> list[dict]:
 
 
 async def _keyword_search(query: str, top_k: int = 20) -> list[dict]:
-    """SQLite FTS5 全文搜索。"""
+    """关键词搜索：先 FTS5，失败或结果少时用 LIKE 兜底。"""
     factory = get_session_factory()
     async with factory() as session:
         from sqlalchemy import text
 
+        hits = []
+        # 1. 尝试 FTS5（英文有效）
         try:
             result = await session.execute(
                 text(
@@ -60,32 +62,54 @@ async def _keyword_search(query: str, top_k: int = 20) -> list[dict]:
                 ),
                 {"q": _sanitize_fts5_query(query), "limit": top_k},
             )
-            rows = result.fetchall()
-            return [
-                {
-                    "id": row[0],
-                    "project_id": row[1],
-                    "document": row[2],
+            for row in result.fetchall():
+                hits.append({
+                    "id": row[0], "project_id": row[1], "document": row[2],
                     "metadata": {"section_title": row[3], "project_name": row[4]},
-                    "score": 1.0,  # FTS5 无自带分数，给固定值
-                    "source": "keyword",
-                }
-                for row in rows
-            ]
+                    "score": 1.0, "source": "keyword",
+                })
         except Exception:
-            # FTS5 可能未启用或查询语法错误
-            return []
+            pass
+
+        # 2. LIKE 兜底（中文等 FTS5 不支持的字符）
+        if not hits:
+            try:
+                result = await session.execute(
+                    text(
+                        "SELECT sc.id, sc.project_id, sc.chunk_text, sc.section_title, p.name "
+                        "FROM search_chunks sc "
+                        "JOIN projects p ON p.id = sc.project_id "
+                        "WHERE sc.chunk_text LIKE :q "
+                        "LIMIT :limit"
+                    ),
+                    {"q": f"%{query}%", "limit": top_k},
+                )
+                for row in result.fetchall():
+                    hits.append({
+                        "id": row[0], "project_id": row[1], "document": row[2],
+                        "metadata": {"section_title": row[3], "project_name": row[4]},
+                        "score": 0.9, "source": "keyword_like",
+                    })
+            except Exception:
+                pass
+
+        return hits
 
 
 def _sanitize_fts5_query(query: str) -> str:
-    """清理 FTS5 查询字符串，避免语法错误。"""
-    # 移除特殊字符，保留关键词
-    import re
-    words = re.findall(r"[\w一-鿿]+", query)
-    if not words:
+    """清理 FTS5 查询字符串，保留中文和英文关键词。"""
+    import re as _re
+    # 移除 FTS5 特殊字符（保留所有语言的字词）
+    safe = _re.sub(r'[*^$(){}[\]"~]', ' ', query)
+    # 合并多余空格
+    safe = _re.sub(r'\s+', ' ', safe).strip()
+    if not safe:
         return query.replace("'", "''")
-    # 用 OR 连接（比 AND 更宽松）
-    return " OR ".join(w for w in words[:10])
+    # 用引号包裹整个查询做精确短语匹配
+    words = safe.split()
+    if len(words) == 1:
+        return words[0]
+    return '"' + safe + '"'
 
 
 def _rrf_fusion(semantic: list[dict], keyword: list[dict], k: int = 60) -> list[dict]:

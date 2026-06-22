@@ -130,9 +130,9 @@ export function ProjectDetail() {
         </div>
         <div className="flex gap-2 shrink-0">
           <button onClick={handleReclassify}
-            className="px-3 py-1.5 text-xs rounded-lg border border-[var(--color-border)]
-                       hover:bg-[var(--color-bg)] transition-colors">
-            重新分类
+            className="px-3 py-1.5 text-xs rounded-lg border border-blue-200 text-blue-600
+                       hover:bg-blue-50 hover:border-blue-400 transition-all duration-150">
+            🔄 重新分类
           </button>
           <button onClick={handleDelete}
             className="px-3 py-1.5 text-xs rounded-lg border border-red-200 text-red-600

@@ -115,6 +115,43 @@ async def get_project_route(
     }
 
 
+@router.get("/docs/tree")
+async def list_md_tree():
+    """浏览 data/projects/ 下的 MD 文件目录树。"""
+    from ...utils.config import get_config
+    from pathlib import Path as _Path
+    root = _Path(get_config()["storage"]["projects_root"])
+
+    def walk(path: _Path) -> list[dict]:
+        items = []
+        try:
+            for entry in sorted(path.iterdir(), key=lambda e: (not e.is_dir(), e.name.lower())):
+                if entry.name.startswith("."):
+                    continue
+                if entry.is_dir():
+                    children = walk(entry)
+                    if children or any(entry.rglob("*.md")):
+                        items.append({"name": entry.name, "type": "dir", "children": children})
+                elif entry.suffix == ".md":
+                    items.append({"name": entry.name, "type": "file", "path": str(entry.resolve())})
+        except PermissionError:
+            pass
+        return items
+
+    return {"tree": walk(root)}
+
+
+@router.get("/docs/read")
+async def read_md_file(path: str = Query(...)):
+    """读取指定路径的 MD 文件内容。"""
+    from pathlib import Path as _Path
+    p = _Path(path)
+    if not p.exists() or not p.is_file():
+        raise HTTPException(status_code=404, detail="文件不存在")
+    content = p.read_text(encoding="utf-8")
+    return {"path": str(p), "content": content}
+
+
 @router.get("/{project_id}/doc")
 async def get_project_doc_route(
     project_id: str,

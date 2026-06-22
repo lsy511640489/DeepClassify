@@ -114,6 +114,21 @@ async def process_project(name: str, original_path: str) -> None:
             await event_bus.emit("project.doc_done", {"project_id": project_id})
             logger.info(f"[{name}] 文档生成完成 ({len(doc_content)} 字符)")
 
+            # ---- 4.5 导出 MD 到 data/projects/{l1}/{l2}/{name}.md ----
+            projects_root = Path(config["storage"]["projects_root"])
+            # 删除旧的同名 MD（可能在上次分类的不同路径下）
+            for old in projects_root.rglob(f"{name}.md"):
+                try:
+                    old.unlink()
+                    logger.info(f"[{name}] 已删除旧文档: {old}")
+                except Exception:
+                    pass
+            md_dir = projects_root / classification.l1
+            if classification.l2:
+                md_dir = md_dir / classification.l2
+            md_dir.mkdir(parents=True, exist_ok=True)
+            (md_dir / f"{name}.md").write_text(doc_content, encoding="utf-8")
+
             # ---- 5. 建立索引 ----
             await event_bus.emit("project.index_start", {"project_id": project_id})
             await update_project_status(session, project_id, "indexing")
@@ -163,13 +178,14 @@ async def register_pipeline_handlers() -> None:
 
     async def on_project_reclassify(_event_type: str, data: dict) -> None:
         project_id = data.get("project_id")
-        from .storage.repository import get_project
+        from .storage.repository import get_project, delete_project
         factory = get_session_factory()
         async with factory() as session:
             p = await get_project(session, project_id)
-            if p and p.original_path:
-                # 对于重新分类，使用已归档的路径
-                await process_project(p.name, p.stored_path or p.original_path)
+            if p and p.stored_path:
+                await process_project(p.name, p.stored_path)
+                # 删除旧记录
+                await delete_project(session, project_id)
 
     await bus.subscribe("project.detected", on_project_detected)
     await bus.subscribe("project.reclassify", on_project_reclassify)
