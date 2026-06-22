@@ -62,11 +62,19 @@ export function Browse() {
         {/* Content */}
         <div className="flex-1 min-w-0">
           {content ? (
-            <div className="p-6 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-              <div className="markdown-body prose prose-sm max-w-none">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {content}
-                </ReactMarkdown>
+            <div>
+              <button
+                onClick={() => { setContent(null); setSelected(null) }}
+                className="mb-3 px-3 py-1.5 text-xs rounded-lg border border-[var(--color-border)] hover:bg-[var(--color-bg)] transition-colors"
+              >
+                ← 返回文件列表
+              </button>
+              <div className="p-6 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+                <div className="markdown-body prose prose-sm max-w-none">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {content}
+                  </ReactMarkdown>
+                </div>
               </div>
             </div>
           ) : (
