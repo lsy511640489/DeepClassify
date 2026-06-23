@@ -68,8 +68,8 @@
                             Background="{DynamicResource ThemeAccent}" Foreground="White"
                             Width="30" Height="30" CornerRadius="15" FontSize="14"
                             IsVisible="{Binding IsSending, Converter={x:Static BoolConverters.Not}}" />
-                    <TextBox x:Name="InputBox" Text="{Binding InputText}" AcceptsReturn="True"
-                             PlaceholderText="问AI..."
+                    <TextBox x:Name="InputBox" Text="{Binding InputText}"
+                             PlaceholderText="问AI...  Enter发送 / Shift+Enter换行"
                              Padding="10,6" FontSize="11"
                              Background="Transparent" BorderThickness="0"
                              TextWrapping="Wrap" MaxHeight="80" />

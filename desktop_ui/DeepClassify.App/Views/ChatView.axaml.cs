@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using DeepClassify.App.ViewModels;
 
 namespace DeepClassify.App.Views;
@@ -9,7 +10,16 @@ public partial class ChatView : UserControl
     public ChatView()
     {
         InitializeComponent();
-        MsgPanel.LayoutUpdated += (_, _) => MsgScroller.ScrollToEnd();
+
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is ChatViewModel vm)
+            {
+                vm.Messages.CollectionChanged += (_, _)
+                    => Dispatcher.UIThread.Post(() => MsgScroller.ScrollToEnd(), DispatcherPriority.Background);
+            }
+        };
+
         InputBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
