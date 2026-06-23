@@ -14,6 +14,8 @@ public partial class ProjectDetailViewModel : ViewModelBase
     [ObservableProperty] private string _classificationPath = "";
     [ObservableProperty] private string _classificationReason = "";
     [ObservableProperty] private string _mdContent = "";
+    [ObservableProperty] private bool _isEditing;
+    [ObservableProperty] private string _editContent = "";
     [ObservableProperty] private bool _isConfirming;
     [ObservableProperty] private bool _isDeleting;
 
@@ -71,6 +73,28 @@ public partial class ProjectDetailViewModel : ViewModelBase
         }
         catch { }
         GoBackRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    private void StartEdit()
+    {
+        EditContent = MdContent;
+        IsEditing = true;
+    }
+
+    [RelayCommand]
+    private void CancelEdit() => IsEditing = false;
+
+    [RelayCommand]
+    private async Task SaveEdit()
+    {
+        try
+        {
+            var doc = await _api.UpdateDoc(_projectId, EditContent);
+            if (doc != null) MdContent = doc.Content;
+            IsEditing = false;
+        }
+        catch { }
     }
 
     [RelayCommand]

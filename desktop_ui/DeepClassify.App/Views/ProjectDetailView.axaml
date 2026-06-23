@@ -20,6 +20,10 @@
                 <Button Content="🔄 重新分类" Command="{Binding ReclassifyCommand}"
                         Padding="12,6" CornerRadius="6"
                         Background="{DynamicResource ThemeAccent}" Foreground="White" />
+                <!-- Edit button -->
+                <Button Content="✏️ 编辑" Command="{Binding StartEditCommand}"
+                        Padding="12,6" CornerRadius="6"
+                        IsVisible="{Binding IsEditing, Converter={x:Static BoolConverters.Not}}" />
                 <!-- Normal delete button -->
                 <Button Content="🗑 删除" Command="{Binding RequestDeleteCommand}"
                         Padding="12,6" CornerRadius="6" Foreground="#dc2626"
@@ -42,11 +46,31 @@
                            FontSize="13" Foreground="#f59e0b"
                            VerticalAlignment="Center" />
             </StackPanel>
+            <!-- Read mode -->
             <Border CornerRadius="8" Padding="16"
-                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    IsVisible="{Binding IsEditing, Converter={x:Static BoolConverters.Not}}">
                 <ScrollViewer>
                     <mv:MarkdownViewer Markdown="{Binding MdContent}" />
                 </ScrollViewer>
+            </Border>
+            <!-- Edit mode -->
+            <Border CornerRadius="8" Padding="8"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    IsVisible="{Binding IsEditing}">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="💾 保存" Command="{Binding SaveEditCommand}"
+                                Background="{DynamicResource ThemeAccent}" Foreground="White"
+                                Padding="12,6" CornerRadius="6" />
+                        <Button Content="取消" Command="{Binding CancelEditCommand}"
+                                Padding="12,6" CornerRadius="6" />
+                    </StackPanel>
+                    <TextBox Text="{Binding EditContent}" AcceptsReturn="True"
+                             MinHeight="400" FontFamily="Consolas" FontSize="13"
+                             TextWrapping="Wrap" Padding="8"
+                             Background="White" />
+                </StackPanel>
             </Border>
         </StackPanel>
     </ScrollViewer>
