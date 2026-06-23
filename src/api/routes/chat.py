@@ -15,7 +15,23 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 
 # Global LLM config override (set via /system/llm-config)
+import json as _json
+from pathlib import Path as _Path
+
+_CONFIG_FILE = _Path(__file__).parent.parent.parent.parent / "data" / "llm_config.json"
 _llm_config: dict = {}
+
+
+def _load_persisted_config() -> dict:
+    try:
+        if _CONFIG_FILE.exists():
+            return _json.loads(_CONFIG_FILE.read_text())
+    except Exception:
+        pass
+    return {}
+
+
+_llm_config = _load_persisted_config()
 
 
 class ChatRequest(BaseModel):
@@ -99,9 +115,14 @@ def get_llm_config() -> dict:
 
 
 def set_llm_config(cfg: dict) -> None:
-    """设置 LLM 配置覆盖。"""
+    """设置 LLM 配置覆盖并持久化。"""
     _llm_config.clear()
     _llm_config.update(cfg)
+    try:
+        _CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        _CONFIG_FILE.write_text(_json.dumps(cfg, ensure_ascii=False, indent=2))
+    except Exception:
+        pass
 
 
 @router.post("/stream")
