@@ -56,7 +56,9 @@ public partial class DashboardViewModel : ViewModelBase
         CurrentBrowsePath = r.Current;
         BrowseParentPath = r.Parent ?? "";
         BrowseItems = new ObservableCollection<BrowseItem>(
-            r.Items.OrderBy(i => i.Type != "dir").ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase));
+            r.Items.Where(i => i.Type != "file")
+                   .OrderBy(i => i.Type != "dir" && i.Type != "drive")
+                   .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase));
     }
 
     [RelayCommand]

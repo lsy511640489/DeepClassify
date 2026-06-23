@@ -46,10 +46,11 @@ public partial class DashboardView : UserControl
         if (sender is ListBox lb) lb.SelectedItem = null;
     }
 
-    // File browser item click → navigate into folder
+    // File browser item click → navigate into folder/drive
     private void OnBrowseItemClicked(object? sender, RoutedEventArgs e)
     {
-        if (sender is Control { DataContext: BrowseItem item } && item.Type == "dir")
+        if (sender is Control { DataContext: BrowseItem item }
+            && item.Type is "dir" or "drive" or "shortcut")
         {
             if (GetMainVm()?.CurrentView is DashboardViewModel dvm)
                 dvm.BrowseFolderCommand.Execute(item.Path);
