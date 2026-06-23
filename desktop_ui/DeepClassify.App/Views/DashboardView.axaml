@@ -122,7 +122,7 @@
                                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
                             <Grid>
                                 <!-- Left color bar -->
-                                <Border Width="10" HorizontalAlignment="Left"
+                                <Border Width="8" HorizontalAlignment="Left"
                                         Background="{Binding Status, Converter={StaticResource StatusColor}}" />
                                 <StackPanel Margin="14,10,10,10">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold"

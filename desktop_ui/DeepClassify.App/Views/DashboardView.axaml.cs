@@ -76,20 +76,24 @@ public partial class DashboardView : UserControl
         if (mainVm?.CurrentView is not DashboardViewModel dvm) return;
         if (_selectedPaths.Count == 0) return;
 
+        var paths = _selectedPaths.ToList();
+        _selectedPaths.Clear();
+        var total = paths.Count;
         var count = 0;
-        foreach (var path in _selectedPaths.ToList())
+
+        for (int i = 0; i < total; i++)
         {
+            dvm.StatusMsg = $"注册中... ({i + 1}/{total})";
             try
             {
                 var api = new ApiClient();
-                await api.RegisterProject(path);
-                _selectedPaths.Remove(path);
+                await api.RegisterProject(paths[i]);
                 count++;
             }
             catch { }
         }
 
-        dvm.StatusMsg = count > 0 ? $"已注册 {count} 个工程" : "注册失败";
+        dvm.StatusMsg = count > 0 ? $"已注册 {count}/{total} 个工程" : "注册失败";
         if (count > 0) await dvm.LoadProjects();
     }
 }
