@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DeepClassify.App.ViewModels"
+             xmlns:mv="clr-namespace:MarkView.Avalonia;assembly=MarkView.Avalonia"
              x:Class="DeepClassify.App.Views.BrowseView">
     <Design.DataContext><vm:BrowseViewModel /></Design.DataContext>
 
@@ -37,8 +38,9 @@
             <ScrollViewer Grid.Column="1" Margin="12,0,0,0" IsVisible="{Binding IsViewingFile}">
                 <Border CornerRadius="8" Padding="16"
                         Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-                    <SelectableTextBlock Text="{Binding MdContent}" FontFamily="Consolas"
-                                         FontSize="13" TextWrapping="Wrap" />
+                    <ScrollViewer>
+                        <mv:MarkdownViewer Markdown="{Binding MdContent}" />
+                    </ScrollViewer>
                 </Border>
             </ScrollViewer>
         </Grid>
