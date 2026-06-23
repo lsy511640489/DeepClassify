@@ -89,9 +89,7 @@ async def chat_endpoint(req: ChatRequest):
 1. 用友好的语气回复用户，介绍找到的本地工程（如果有的话）
 2. 根据你的知识，推荐 2-3 个优质的外网开源项目（GitHub 链接），这些项目与用户需求相关
 
-回复格式（纯文本，不要 markdown）：
-第一段：对用户的回复和本地工程介绍
-第二段（如有）：外网推荐，每行格式：项目名 - 简介 - GitHub链接"""
+3. 使用 Markdown 格式组织回复，用标题、列表、加粗等增强可读性"""
 
     try:
         reply = await llm_chat(prompt, system="你是工程推荐助手，帮用户找到合适的代码工程。", temperature=0.5, max_tokens=600)
@@ -189,6 +187,7 @@ async def chat_stream(req: ChatRequest):
 请用友好的中文回复用户：
 1. 首先介绍本地找到的相关工程（如果有），说明它们的特点和用途
 2. 如果本地没有合适的，可以推荐相关的开源项目或工具（含 GitHub 链接）
+3. 使用 Markdown 格式组织回复，用标题、列表、代码块等增强可读性
 请回复完整内容，不要只回一两个字。"""
 
     async def token_stream():
@@ -244,7 +243,11 @@ async def chat_stream(req: ChatRequest):
                                     chunk = json.loads(data)
                                     choices = chunk.get("choices", [])
                                     if choices:
-                                        content = choices[0].get("delta", {}).get("content", "")
+                                        delta = choices[0].get("delta", {})
+                                        reasoning = delta.get("reasoning_content", "")
+                                        content = delta.get("content", "")
+                                        if reasoning:
+                                            yield f"data: [R]{reasoning}\n\n"
                                         if content:
                                             yield f"data: {content}\n\n"
                                 except Exception:

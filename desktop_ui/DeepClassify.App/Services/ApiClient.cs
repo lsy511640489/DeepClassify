@@ -96,7 +96,9 @@ public class ApiClient
         return await r.Content.ReadFromJsonAsync<ChatResponse>(JsonOptions);
     }
 
-    public async IAsyncEnumerable<string> SendChatStream(string message)
+    public record struct StreamToken(string Type, string Text); // Type: "content" | "think"
+
+    public async IAsyncEnumerable<StreamToken> SendChatStream(string message)
     {
         var req = new HttpRequestMessage(HttpMethod.Post, "chat/stream")
         {
@@ -114,11 +116,13 @@ public class ApiClient
             if (line == null || line == "data: [DONE]") break;
             if (line.StartsWith("data: [ERROR]"))
             {
-                yield return line[13..];
+                yield return new StreamToken("content", line[13..]);
                 break;
             }
-            if (line.StartsWith("data: "))
-                yield return line[6..];
+            if (line.StartsWith("data: [R]"))
+                yield return new StreamToken("think", line[10..]);
+            else if (line.StartsWith("data: "))
+                yield return new StreamToken("content", line[6..]);
         }
     }
 

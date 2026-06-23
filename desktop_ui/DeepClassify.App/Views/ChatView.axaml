@@ -1,13 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DeepClassify.App.ViewModels"
+             xmlns:mv="clr-namespace:MarkView.Avalonia;assembly=MarkView.Avalonia"
              x:Class="DeepClassify.App.Views.ChatView">
     <Design.DataContext><vm:ChatViewModel /></Design.DataContext>
     <Border Padding="4,0">
         <Grid RowDefinitions="*,Auto">
             <!-- Messages -->
             <ScrollViewer Grid.Row="0" x:Name="MsgScroller">
-                <StackPanel Spacing="6" x:Name="MsgPanel" Margin="2">
+                <StackPanel Spacing="8" x:Name="MsgPanel" Margin="2">
 
                     <!-- Welcome / empty state -->
                     <Border IsVisible="{Binding HasMessages, Converter={x:Static BoolConverters.Not}}"
@@ -26,23 +27,37 @@
                             <DataTemplate>
                                 <StackPanel>
                                     <!-- User bubble -->
-                                    <Border CornerRadius="10,10,2,10" Padding="8,6"
+                                    <Border CornerRadius="10,10,2,10" Padding="10,8"
                                             Background="{DynamicResource ThemeAccent}"
-                                            HorizontalAlignment="Right" MaxWidth="180"
+                                            HorizontalAlignment="Right" MaxWidth="280"
                                             IsVisible="{Binding IsUser}">
                                         <TextBlock Text="{Binding Content}" TextWrapping="Wrap"
                                                    Foreground="White" FontSize="11" />
                                     </Border>
                                     <!-- AI bubble -->
-                                    <Border CornerRadius="10,10,10,2" Padding="8,6"
+                                    <Border CornerRadius="10,10,10,2" Padding="14,12"
                                             Background="#f1f5f9"
-                                            HorizontalAlignment="Left" MaxWidth="180"
+                                            HorizontalAlignment="Left" MaxWidth="480"
                                             IsVisible="{Binding IsUser, Converter={x:Static BoolConverters.Not}}">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Content}" TextWrapping="Wrap"
-                                                       Foreground="#1e293b" FontSize="11" />
+                                        <StackPanel Spacing="4">
+                                            <!-- Thinking / Reasoning (collapsible) -->
+                                            <Border IsVisible="{Binding HasThinking}"
+                                                    Background="#fef9e7" Padding="10,8" CornerRadius="6"
+                                                    BorderBrush="#fde68a" BorderThickness="1">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="💭 思考过程" FontSize="10"
+                                                               FontWeight="SemiBold" Foreground="#92400e" />
+                                                    <TextBlock Text="{Binding ThinkingContent}"
+                                                               TextWrapping="Wrap" FontSize="10"
+                                                               Foreground="#78350f" Opacity="0.85" />
+                                                </StackPanel>
+                                            </Border>
+                                            <!-- AI reply rendered as Markdown -->
+                                            <mv:MarkdownViewer Markdown="{Binding Content}" />
+                                            <!-- Streaming indicator -->
                                             <Border IsVisible="{Binding IsStreaming}" Margin="0,2,0,0"
-                                                    Width="10" Height="3" Background="{DynamicResource ThemeAccent}"
+                                                    Width="12" Height="3"
+                                                    Background="{DynamicResource ThemeAccent}"
                                                     CornerRadius="2" HorizontalAlignment="Left" />
                                         </StackPanel>
                                     </Border>

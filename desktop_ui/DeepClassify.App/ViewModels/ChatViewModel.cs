@@ -35,13 +35,23 @@ public partial class ChatViewModel : ViewModelBase
         _cts = new CancellationTokenSource();
 
         var content = "";
+        var thinking = "";
         try
         {
             await foreach (var token in _api.SendChatStream(text).WithCancellation(_cts.Token))
             {
-                content += token;
+                if (token.Type == "think")
+                {
+                    thinking += token.Text;
+                }
+                else
+                {
+                    content += token.Text;
+                }
                 var idx = FindAiIdx(aiMsg);
-                if (idx >= 0) Messages[idx] = new ChatMsg("assistant", content, aiMsg.Id, !_cts.IsCancellationRequested);
+                if (idx >= 0)
+                    Messages[idx] = new ChatMsg("assistant", content, aiMsg.Id,
+                        !_cts.IsCancellationRequested, thinking);
             }
         }
         catch (OperationCanceledException)
@@ -51,14 +61,16 @@ public partial class ChatViewModel : ViewModelBase
         catch
         {
             var idx = FindAiIdx(aiMsg);
-            if (idx >= 0 && string.IsNullOrEmpty(content))
+            if (idx >= 0 && string.IsNullOrEmpty(content) && string.IsNullOrEmpty(thinking))
                 Messages[idx] = new ChatMsg("assistant", "抱歉，AI 服务暂时不可用。", aiMsg.Id, false);
         }
         finally
         {
             var idx = FindAiIdx(aiMsg);
             if (idx >= 0)
-                Messages[idx] = new ChatMsg("assistant", content + (_cts?.IsCancellationRequested == true ? " [已停止]" : ""), aiMsg.Id, false);
+                Messages[idx] = new ChatMsg("assistant",
+                    content + (_cts?.IsCancellationRequested == true ? " [已停止]" : ""),
+                    aiMsg.Id, false, thinking);
             IsSending = false;
             _cts = null;
         }
@@ -78,7 +90,8 @@ public partial class ChatViewModel : ViewModelBase
     }
 }
 
-public record ChatMsg(string Role, string Content, int Id, bool IsStreaming)
+public record ChatMsg(string Role, string Content, int Id, bool IsStreaming, string ThinkingContent = "")
 {
     public bool IsUser => Role == "user";
+    public bool HasThinking => !string.IsNullOrEmpty(ThinkingContent);
 }
