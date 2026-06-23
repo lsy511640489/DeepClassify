@@ -43,8 +43,10 @@
                             Padding="12,8" BorderThickness="0" CornerRadius="6" />
                 </StackPanel>
                 <!-- AI Chat -->
-                <Border Grid.Row="2" BorderBrush="#e2e8f0" BorderThickness="0,1,0,0"
-                        Padding="4,8,4,0">
+                <Border Grid.Row="2" Background="White" CornerRadius="12"
+                        BorderBrush="#cbd5e0" BorderThickness="1"
+                        Padding="6" Margin="4,6,4,4"
+                        BoxShadow="0 1px 3px #00000015">
                     <views:ChatView DataContext="{Binding ChatVm}" />
                 </Border>
             </Grid>
