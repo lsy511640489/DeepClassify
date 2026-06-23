@@ -24,25 +24,24 @@ public partial class ChatViewModel : ViewModelBase
         InputText = "";
 
         Messages.Add(new ChatMessage("user", text));
-        var aiMsg = new ChatMessage("assistant", "");
-        Messages.Add(aiMsg);
+        var aiIdx = Messages.Count;
+        Messages.Add(new ChatMessage("assistant", ""));
         IsLoading = true;
         Recommendations.Clear();
 
+        var content = "";
         try
         {
             await foreach (var token in _api.SendChatStream(text))
             {
-                aiMsg = aiMsg with { Content = aiMsg.Content + token };
-                var idx = Messages.IndexOf(aiMsg);
-                if (idx >= 0) Messages[idx] = aiMsg;
+                content += token;
+                Messages[aiIdx] = new ChatMessage("assistant", content);
             }
         }
         catch
         {
-            aiMsg = aiMsg with { Content = "抱歉，AI 服务暂时不可用。" };
-            var idx = Messages.IndexOf(aiMsg);
-            if (idx >= 0) Messages[idx] = aiMsg;
+            if (string.IsNullOrEmpty(content))
+                Messages[aiIdx] = new ChatMessage("assistant", "抱歉，AI 服务暂时不可用。");
         }
         finally { IsLoading = false; }
     }
