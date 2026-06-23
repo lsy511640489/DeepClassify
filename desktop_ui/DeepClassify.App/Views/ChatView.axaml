@@ -6,55 +6,68 @@
     <Border Padding="4,0">
         <Grid RowDefinitions="*,Auto">
             <!-- Messages -->
-            <ScrollViewer Grid.Row="0">
-                <StackPanel>
+            <ScrollViewer Grid.Row="0" x:Name="MsgScroller">
+                <StackPanel Spacing="6" x:Name="MsgPanel" Margin="2">
+
+                    <!-- Welcome / empty state -->
+                    <Border IsVisible="{Binding HasMessages, Converter={x:Static BoolConverters.Not}}"
+                            Padding="12" Margin="0,16,0,0">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="🤖 AI 助手" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeAccent}" />
+                            <TextBlock Text="我可以帮你推荐合适的工程，或者回答代码相关的问题。" FontSize="11"
+                                       Foreground="#94a3b8" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Messages -->
                     <ItemsControl ItemsSource="{Binding Messages}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Margin="0,0,0,6" Padding="8,6" CornerRadius="6"
-                                        Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Role, StringFormat='{}{0}'}"
-                                                   FontSize="9" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource ThemeAccent}"
-                                                   IsVisible="False" />
+                                <StackPanel>
+                                    <!-- User bubble -->
+                                    <Border CornerRadius="10,10,2,10" Padding="8,6"
+                                            Background="{DynamicResource ThemeAccent}"
+                                            HorizontalAlignment="Right" MaxWidth="180"
+                                            IsVisible="{Binding IsUser}">
                                         <TextBlock Text="{Binding Content}" TextWrapping="Wrap"
-                                                   FontSize="11" />
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <!-- Recommendations -->
-                    <ItemsControl ItemsSource="{Binding Recommendations}"
-                                  IsVisible="{Binding Recommendations.Count, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Margin="0,2,0,4" Padding="6" CornerRadius="4"
-                                        Background="{DynamicResource ThemeAccentBg}"
-                                        BorderBrush="{DynamicResource ThemeAccent}"
-                                        BorderThickness="1">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                                   FontSize="11" Foreground="{DynamicResource ThemeAccent}" />
-                                        <TextBlock Text="{Binding Description}" FontSize="10"
-                                                   Foreground="Gray" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </Border>
+                                                   Foreground="White" FontSize="11" />
+                                    </Border>
+                                    <!-- AI bubble -->
+                                    <Border CornerRadius="10,10,10,2" Padding="8,6"
+                                            Background="#f1f5f9"
+                                            HorizontalAlignment="Left" MaxWidth="180"
+                                            IsVisible="{Binding IsUser, Converter={x:Static BoolConverters.Not}}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Content}" TextWrapping="Wrap"
+                                                       Foreground="#1e293b" FontSize="11" />
+                                            <Border IsVisible="{Binding IsStreaming}" Margin="0,2,0,0"
+                                                    Width="10" Height="3" Background="{DynamicResource ThemeAccent}"
+                                                    CornerRadius="2" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
             </ScrollViewer>
+
             <!-- Input -->
-            <DockPanel Grid.Row="1" Margin="0,8,0,0">
-                <Button DockPanel.Dock="Right" Content="发送"
-                        Command="{Binding SendMessageCommand}"
-                        Background="{DynamicResource ThemeAccent}" Foreground="White"
-                        Padding="10,6" CornerRadius="4" FontSize="11" />
-                <TextBox Text="{Binding InputText}" PlaceholderText="问AI推荐工程..."
-                         Padding="6,4" FontSize="11" />
-            </DockPanel>
+            <Border Grid.Row="1" Padding="4,6,4,4" BorderBrush="#e2e8f0" BorderThickness="0,1,0,0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="↑"
+                            Command="{Binding SendMessageCommand}"
+                            Background="{DynamicResource ThemeAccent}" Foreground="White"
+                            Width="30" Height="30" CornerRadius="15" FontSize="14"
+                            IsEnabled="{Binding IsSending, Converter={x:Static BoolConverters.Not}}" />
+                    <TextBox Text="{Binding InputText}" AcceptsReturn="True"
+                             PlaceholderText="问AI..."
+                             Padding="10,6" FontSize="11"
+                             Background="Transparent" BorderThickness="0"
+                             TextWrapping="Wrap" MaxHeight="80" />
+                </DockPanel>
+            </Border>
         </Grid>
     </Border>
 </UserControl>

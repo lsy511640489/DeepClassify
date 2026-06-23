@@ -9,10 +9,12 @@ namespace DeepClassify.App.ViewModels;
 public partial class ChatViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
+    private static int _nextId;
+
     [ObservableProperty] private string _inputText = "";
-    [ObservableProperty] private bool _isLoading;
-    [ObservableProperty] private ObservableCollection<ChatMessage> _messages = [];
-    [ObservableProperty] private ObservableCollection<ChatRecommendation> _recommendations = [];
+    [ObservableProperty] private bool _isSending;
+    [ObservableProperty] private ObservableCollection<ChatMsg> _messages = [];
+    [ObservableProperty] private bool _hasMessages;
 
     public ChatViewModel(ApiClient api) => _api = api;
 
@@ -20,14 +22,15 @@ public partial class ChatViewModel : ViewModelBase
     private async Task SendMessage()
     {
         var text = InputText.Trim();
-        if (string.IsNullOrWhiteSpace(text)) return;
+        if (string.IsNullOrWhiteSpace(text) || IsSending) return;
         InputText = "";
 
-        Messages.Add(new ChatMessage("user", text));
-        var aiIdx = Messages.Count;
-        Messages.Add(new ChatMessage("assistant", ""));
-        IsLoading = true;
-        Recommendations.Clear();
+        var userMsg = new ChatMsg("user", text, _nextId++, false);
+        Messages.Add(userMsg);
+        var aiMsg = new ChatMsg("assistant", "", _nextId++, true);
+        Messages.Add(aiMsg);
+        HasMessages = true;
+        IsSending = true;
 
         var content = "";
         try
@@ -35,16 +38,28 @@ public partial class ChatViewModel : ViewModelBase
             await foreach (var token in _api.SendChatStream(text))
             {
                 content += token;
-                Messages[aiIdx] = new ChatMessage("assistant", content);
+                var idx = Messages.IndexOf(aiMsg);
+                if (idx >= 0)
+                    Messages[idx] = new ChatMsg("assistant", content, aiMsg.Id, true);
             }
         }
         catch
         {
-            if (string.IsNullOrEmpty(content))
-                Messages[aiIdx] = new ChatMessage("assistant", "抱歉，AI 服务暂时不可用。");
+            var idx = Messages.IndexOf(aiMsg);
+            if (idx >= 0 && string.IsNullOrEmpty(content))
+                Messages[idx] = new ChatMsg("assistant", "抱歉，AI 服务暂时不可用。", aiMsg.Id, false);
         }
-        finally { IsLoading = false; }
+        finally
+        {
+            var idx = Messages.IndexOf(aiMsg);
+            if (idx >= 0)
+                Messages[idx] = new ChatMsg("assistant", content, aiMsg.Id, false);
+            IsSending = false;
+        }
     }
 }
 
-public record ChatMessage(string Role, string Content);
+public record ChatMsg(string Role, string Content, int Id, bool IsStreaming)
+{
+    public bool IsUser => Role == "user";
+}
