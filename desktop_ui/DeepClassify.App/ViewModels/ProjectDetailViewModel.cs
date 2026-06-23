@@ -10,6 +10,7 @@ public partial class ProjectDetailViewModel : ViewModelBase
     private readonly ApiClient _api;
     private readonly string _projectId;
     [ObservableProperty] private string _projectName = "";
+    [ObservableProperty] private string _originalPath = "";
     [ObservableProperty] private string _classificationPath = "";
     [ObservableProperty] private string _classificationReason = "";
     [ObservableProperty] private string _mdContent = "";
@@ -28,6 +29,7 @@ public partial class ProjectDetailViewModel : ViewModelBase
             var p = await _api.GetProject(_projectId);
             if (p == null) return;
             ProjectName = p.Name;
+            OriginalPath = p.OriginalPath ?? "";
             if (p.Classification?.Path != null)
             {
                 try

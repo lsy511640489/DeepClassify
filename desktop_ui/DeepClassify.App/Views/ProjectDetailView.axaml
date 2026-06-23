@@ -9,6 +9,9 @@
             <Button Content="← 返回" Command="{Binding GoBackCommand}"
                     Padding="12,6" CornerRadius="6" HorizontalAlignment="Left" />
             <TextBlock Text="{Binding ProjectName}" FontSize="24" FontWeight="Bold" />
+            <TextBlock Text="{Binding OriginalPath}" FontSize="12" Foreground="#64748b"
+                       TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding OriginalPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{Binding ClassificationPath}" FontSize="13"
                        Foreground="{DynamicResource ThemeAccent}" />
             <TextBlock Text="{Binding ClassificationReason}" FontSize="12" Foreground="Gray"
