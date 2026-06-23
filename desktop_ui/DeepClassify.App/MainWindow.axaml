@@ -16,7 +16,7 @@
         <Border DockPanel.Dock="Left" Width="220"
                 Background="#f8fafc" Padding="8"
                 BorderBrush="{DynamicResource ThemeAccent}" BorderThickness="0,0,2,0">
-            <Grid RowDefinitions="Auto,*,*">
+            <Grid RowDefinitions="Auto,0.6*,1.4*">
                 <!-- Navigation -->
                 <StackPanel Grid.Row="0" Spacing="2" Margin="4,4,4,8">
                     <TextBlock Text="DeepClassify" FontSize="18" FontWeight="Bold"

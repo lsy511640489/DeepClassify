@@ -136,7 +136,7 @@ async def chat_stream(req: ChatRequest):
 请用友好的中文回复用户：
 1. 首先介绍本地找到的相关工程（如果有），说明它们的特点和用途
 2. 如果本地没有合适的，可以推荐相关的开源项目或工具（含 GitHub 链接）
-请回复完整内容，不要只回一两个字。"""""
+请回复完整内容，不要只回一两个字。"""
 
     async def token_stream():
         api_key = _llm_config.get("api_key") or os.environ.get("DEEPSEEK_API_KEY", "")
@@ -168,7 +168,12 @@ async def chat_stream(req: ChatRequest):
                         "stream": True,
                     },
                 ) as resp:
-                    resp.raise_for_status()
+                    if resp.status_code != 200:
+                        body = await resp.aread()
+                        yield f"data: [ERROR] API {resp.status_code}: {body.decode()[:200]}\n\n"
+                        yield "data: [DONE]\n\n"
+                        return
+
                     buffer = ""
                     async for text in resp.aiter_text():
                         buffer += text
@@ -191,8 +196,10 @@ async def chat_stream(req: ChatRequest):
                                             yield f"data: {content}\n\n"
                                 except Exception:
                                     pass
+            except httpx.HTTPStatusError as e:
+                yield f"data: [ERROR] HTTP {e.response.status_code}\n\n"
             except Exception as e:
-                yield f"data: [ERROR] {str(e)}\n\n"
+                yield f"data: [ERROR] {type(e).__name__}: {str(e)[:100]}\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(token_stream(), media_type="text/event-stream")
