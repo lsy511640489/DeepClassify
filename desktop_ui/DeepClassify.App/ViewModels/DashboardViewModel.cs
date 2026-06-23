@@ -9,6 +9,7 @@ namespace DeepClassify.App.ViewModels;
 public partial class DashboardViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
+    private System.Timers.Timer? _refreshTimer;
     [ObservableProperty] private Stats? _stats;
     [ObservableProperty] private ObservableCollection<ProjectItem> _projects = [];
     [ObservableProperty] private List<GraphNode> _graphNodes = [];
@@ -26,7 +27,22 @@ public partial class DashboardViewModel : ViewModelBase
     {
         _api = api;
         _ = LoadAsync();
+        _refreshTimer = new System.Timers.Timer(5000) { AutoReset = true };
+        _refreshTimer.Elapsed += async (_, _) => await RefreshStats();
+        _refreshTimer.Start();
     }
+
+    private async Task RefreshStats()
+    {
+        try
+        {
+            var stats = await _api.GetStats();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => Stats = stats);
+        }
+        catch { }
+    }
+
+    public void StopRefresh() => _refreshTimer?.Stop();
 
     [RelayCommand]
     private async Task ToggleBrowse()
