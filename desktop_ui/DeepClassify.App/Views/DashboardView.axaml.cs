@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using DeepClassify.App.Models;
@@ -10,7 +11,13 @@ public partial class DashboardView : UserControl
 {
     public DashboardView() => InitializeComponent();
 
-    protected override async void OnLoaded(RoutedEventArgs e)
+    private MainViewModel? GetMainVm()
+    {
+        var tl = TopLevel.GetTopLevel(this);
+        return tl is MainWindow mw ? mw.DataContext as MainViewModel : null;
+    }
+
+protected override async void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
         try
@@ -31,12 +38,9 @@ public partial class DashboardView : UserControl
     {
         if (e.AddedItems is not { Count: > 0 }) return;
         if (e.AddedItems[0] is not ProjectItem item) return;
-        if (VisualRoot is not MainWindow mw) return;
-        if (mw.DataContext is not MainViewModel mainVm) return;
 
-        mainVm.NavigateToProject(item.Id);
+        GetMainVm()?.NavigateToProject(item.Id);
 
-        // Clear selection immediately so user can re-click same item later
         if (sender is ListBox lb)
             lb.SelectedItem = null;
     }
