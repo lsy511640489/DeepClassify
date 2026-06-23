@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using DeepClassify.App.Services;
 
 namespace DeepClassify.App.Converters;
 
@@ -11,7 +12,7 @@ public class StatusColorConverter : IValueConverter
         var status = value as string;
         var c = status switch
         {
-            "ready" => Color.Parse("#16a34a"),
+            "ready" => ThemeService.Accent,
             "processing" => Color.Parse("#2563eb"),
             "detected" => Color.Parse("#f59e0b"),
             "error" => Color.Parse("#dc2626"),
