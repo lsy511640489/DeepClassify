@@ -32,7 +32,6 @@
                     <!-- Header: path + parent -->
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="⬆ 上级" Command="{Binding BrowseParentCommand}"
-                                IsEnabled="{Binding BrowseParentPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                 Padding="10,4" CornerRadius="4" FontSize="12" />
                         <TextBlock Text="{Binding CurrentBrowsePath}" FontSize="12"
                                    Foreground="#475569" VerticalAlignment="Center"

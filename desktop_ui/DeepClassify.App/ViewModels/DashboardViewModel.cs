@@ -45,8 +45,8 @@ public partial class DashboardViewModel : ViewModelBase
     [RelayCommand]
     private async Task BrowseParent()
     {
-        if (!string.IsNullOrEmpty(BrowseParentPath))
-            await LoadBrowseFolder(BrowseParentPath);
+        await LoadBrowseFolder(
+            string.IsNullOrEmpty(BrowseParentPath) ? null : BrowseParentPath);
     }
 
     private async Task LoadBrowseFolder(string? path)
