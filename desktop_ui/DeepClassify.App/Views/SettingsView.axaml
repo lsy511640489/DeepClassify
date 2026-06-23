@@ -38,6 +38,10 @@
                         Background="{DynamicResource ThemeAccent}" Foreground="White"
                         Padding="16,8"
                         CornerRadius="6" HorizontalAlignment="Left" />
+                <Button Content="🗑 重置向量库" Command="{Binding ResetVectorsCommand}"
+                        Background="#f59e0b" Foreground="White"
+                        Padding="16,8"
+                        CornerRadius="6" HorizontalAlignment="Left" Margin="8,0,0,0" />
                 <TextBlock Text="{Binding ReindexStatus}" FontSize="11" />
             </StackPanel>
         </Border>

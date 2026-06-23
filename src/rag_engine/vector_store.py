@@ -97,6 +97,22 @@ def search_similar(
     return hits
 
 
+def clear_all() -> int:
+    """清空全部向量。"""
+    coll = get_collection()
+    try:
+        count = coll.count()
+        if count > 0:
+            all_ids = coll.get()["ids"]
+            if all_ids:
+                coll.delete(ids=all_ids)
+        logger.info(f"已清空全部向量 (共 {count} 条)")
+        return count
+    except Exception:
+        logger.exception("清空向量失败")
+        return -1
+
+
 def delete_by_project(project_id: str) -> int:
     """删除指定工程的全部向量。"""
     coll = get_collection()

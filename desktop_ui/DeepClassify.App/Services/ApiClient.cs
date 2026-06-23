@@ -78,6 +78,9 @@ public class ApiClient
     public async Task Reindex()
         => await _http.PostAsync("system/reindex", null);
 
+    public async Task ResetVectors()
+        => await _http.PostAsync("system/reset-vectors", null);
+
     // Taxonomy
     public async Task<Dictionary<string, object>?> GetTaxonomy()
         => await _http.GetFromJsonAsync<Dictionary<string, object>>("taxonomy", JsonOptions);

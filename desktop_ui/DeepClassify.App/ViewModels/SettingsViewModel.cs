@@ -56,4 +56,12 @@ public partial class SettingsViewModel : ViewModelBase
         try { await _api.Reindex(); ReindexStatus = "完成"; }
         catch { ReindexStatus = "失败"; }
     }
+
+    [RelayCommand]
+    private async Task ResetVectors()
+    {
+        ReindexStatus = "清空向量并重建中...";
+        try { await _api.ResetVectors(); ReindexStatus = "完成"; }
+        catch { ReindexStatus = "失败"; }
+    }
 }

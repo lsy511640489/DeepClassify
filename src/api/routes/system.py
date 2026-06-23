@@ -116,3 +116,13 @@ async def get_llm_config_route():
 async def set_llm_config_route(req: LlmConfigRequest):
     set_llm_config(req.model_dump())
     return {"status": "ok"}
+
+
+@router.post("/reset-vectors")
+async def reset_vectors():
+    """清空向量库并重建索引。"""
+    from ...rag_engine.vector_store import clear_all
+    count = clear_all()
+    from ...rag_engine.indexer import reindex_all
+    result = await reindex_all()
+    return {"status": "ok", "cleared_vectors": count, **result}
