@@ -10,6 +10,7 @@ public class ApiClient
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
     private static readonly JsonSerializerOptions SendOptions = new()
     {

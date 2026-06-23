@@ -95,6 +95,14 @@
                                    Foreground="{DynamicResource ThemeAccent}" />
                     </StackPanel>
                 </Border>
+                <Border Background="{DynamicResource ThemeAccentBg}" Padding="16"
+                        CornerRadius="8" BorderBrush="{DynamicResource ThemeAccent}"
+                        BorderThickness="1">
+                    <StackPanel><TextBlock Text="处理中" FontSize="11" Foreground="Gray" />
+                        <TextBlock Text="{Binding Stats.ProcessingProjects}" FontSize="28" FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeAccent}" />
+                    </StackPanel>
+                </Border>
             </WrapPanel>
 
             <!-- Projects -->
