@@ -87,3 +87,32 @@ async def browse_fs(path: str = Query(default="")):
 
     parent = str(p.parent) if p.parent != p else ""
     return {"current": str(p.resolve()), "parent": parent, "items": items}
+
+
+# LLM 配置
+from pydantic import BaseModel
+from .chat import get_llm_config, set_llm_config
+
+
+class LlmConfigRequest(BaseModel):
+    provider: str = "deepseek"
+    api_key: str = ""
+    model: str = "deepseek-chat"
+    base_url: str = "https://api.deepseek.com"
+
+
+@router.get("/llm-config")
+async def get_llm_config_route():
+    cfg = get_llm_config()
+    return {
+        "provider": cfg.get("provider", "deepseek"),
+        "api_key": cfg.get("api_key", ""),
+        "model": cfg.get("model", "deepseek-chat"),
+        "base_url": cfg.get("base_url", "https://api.deepseek.com"),
+    }
+
+
+@router.put("/llm-config")
+async def set_llm_config_route(req: LlmConfigRequest):
+    set_llm_config(req.model_dump())
+    return {"status": "ok"}

@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import os
+
+import httpx
 from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from ...llm_client import chat as llm_chat
 from ...rag_engine.retriever import search as rag_search
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+# Global LLM config override (set via /system/llm-config)
+_llm_config: dict = {}
 
 
 class ChatRequest(BaseModel):
@@ -84,3 +91,83 @@ def _fallback_reply(local_names: list[str], query: str) -> str:
     if local_names:
         return f"根据你的需求「{query}」，我在本地找到以下相关工程：\n" + "\n".join(f"- {n}" for n in local_names)
     return f"抱歉，本地没有找到与「{query}」匹配的工程。请尝试其他关键词，或先注册更多工程。"
+
+
+def get_llm_config() -> dict:
+    """获取当前 LLM 配置（全局覆盖 + 环境变量兜底）。"""
+    return _llm_config
+
+
+def set_llm_config(cfg: dict) -> None:
+    """设置 LLM 配置覆盖。"""
+    _llm_config.clear()
+    _llm_config.update(cfg)
+
+
+@router.post("/stream")
+async def chat_stream(req: ChatRequest):
+    """流式 AI 聊天 — SSE 逐 token 返回。"""
+    msg = req.message.strip()
+    if not msg:
+        return StreamingResponse(
+            _empty_stream("请输入你想找的工程描述。"),
+            media_type="text/event-stream")
+
+    prompt = f"""用户正在寻找："{msg}"
+请用友好的语气回复用户，根据你的知识推荐相关工程和开源项目。"""
+
+    async def token_stream():
+        api_key = _llm_config.get("api_key") or os.environ.get("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            yield f"data: 请先在设置中配置 API Key\n\n"
+            yield "data: [DONE]\n\n"
+            return
+
+        base_url = _llm_config.get("base_url") or "https://api.deepseek.com"
+        model = _llm_config.get("model") or "deepseek-chat"
+
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            try:
+                async with client.stream(
+                    "POST",
+                    f"{base_url}/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model,
+                        "messages": [
+                            {"role": "system", "content": "你是工程推荐助手。"},
+                            {"role": "user", "content": prompt},
+                        ],
+                        "temperature": 0.5,
+                        "max_tokens": 600,
+                        "stream": True,
+                    },
+                ) as resp:
+                    resp.raise_for_status()
+                    async for line in resp.aiter_lines():
+                        if line.startswith("data: "):
+                            data = line[6:]
+                            if data == "[DONE]":
+                                break
+                            import json
+                            try:
+                                chunk = json.loads(data)
+                                delta = chunk["choices"][0].get("delta", {})
+                                content = delta.get("content", "")
+                                if content:
+                                    yield f"data: {content}\n\n"
+                            except Exception:
+                                pass
+            except Exception as e:
+                yield f"data: [ERROR] {str(e)}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(token_stream(), media_type="text/event-stream")
+
+
+async def _empty_stream(msg: str):
+    yield f"data: {msg}\n\n"
+    yield "data: [DONE]\n\n"

@@ -93,6 +93,39 @@ public class ApiClient
         return await r.Content.ReadFromJsonAsync<ChatResponse>(JsonOptions);
     }
 
+    public async IAsyncEnumerable<string> SendChatStream(string message)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, "chat/stream")
+        {
+            Content = JsonContent.Create(new ChatRequest(message), options: SendOptions)
+        };
+        req.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("text/event-stream"));
+
+        var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+        using var stream = await resp.Content.ReadAsStreamAsync();
+        using var reader = new StreamReader(stream);
+
+        while (true)
+        {
+            var line = await reader.ReadLineAsync();
+            if (line == null || line == "data: [DONE]") break;
+            if (line.StartsWith("data: [ERROR]"))
+            {
+                yield return line[13..];
+                break;
+            }
+            if (line.StartsWith("data: "))
+                yield return line[6..];
+        }
+    }
+
+    // LLM Config
+    public async Task<LlmConfig?> GetLlmConfig()
+        => await _http.GetFromJsonAsync<LlmConfig>("system/llm-config", JsonOptions);
+
+    public async Task SaveLlmConfig(LlmConfig cfg)
+        => await _http.PutAsJsonAsync("system/llm-config", cfg, SendOptions);
+
     // File Browser
     public async Task<BrowseResponse?> BrowseFolder(string? path = null)
     {

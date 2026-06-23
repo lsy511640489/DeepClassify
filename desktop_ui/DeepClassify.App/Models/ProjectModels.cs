@@ -59,6 +59,8 @@ public record ChatRecommendation(string Name, string Url, string Description, st
 
 public record ChatResponse(string Reply, List<ChatRecommendation>? Recommendations);
 
+public record LlmConfig(string Provider, string ApiKey, string Model, string BaseUrl);
+
 public record BrowseItem(string Name, string Path, string Type);
 
 public record BrowseResponse(string Current, string? Parent, List<BrowseItem> Items);

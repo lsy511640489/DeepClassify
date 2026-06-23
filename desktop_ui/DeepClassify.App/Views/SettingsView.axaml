@@ -17,6 +17,21 @@
         <Border CornerRadius="8" Padding="16"
                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
             <StackPanel Spacing="8">
+                <TextBlock Text="🤖 AI 配置" FontWeight="SemiBold" />
+                <TextBlock Text="API Key" FontSize="12" Foreground="Gray" />
+                <TextBox Text="{Binding ApiKey}" PlaceholderText="sk-..." Padding="8,4" />
+                <TextBlock Text="Model" FontSize="12" Foreground="Gray" />
+                <TextBox Text="{Binding Model}" PlaceholderText="deepseek-chat" Padding="8,4" />
+                <TextBlock Text="Base URL" FontSize="12" Foreground="Gray" />
+                <TextBox Text="{Binding BaseUrl}" PlaceholderText="https://api.deepseek.com" Padding="8,4" />
+                <Button Content="保存配置" Command="{Binding SaveConfigCommand}"
+                        Background="{DynamicResource ThemeAccent}" Foreground="White"
+                        Padding="16,8" CornerRadius="6" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+        <Border CornerRadius="8" Padding="16"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            <StackPanel Spacing="8">
                 <TextBlock Text="数据管理" FontWeight="SemiBold" />
                 <TextBlock Text="重建所有工程的搜索索引" FontSize="12" Foreground="Gray" />
                 <Button Content="重建全部索引" Command="{Binding ReindexCommand}"
