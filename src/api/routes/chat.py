@@ -92,7 +92,7 @@ async def chat_endpoint(req: ChatRequest):
 3. 使用 Markdown 格式组织回复，用标题、列表、加粗等增强可读性"""
 
     try:
-        reply = await llm_chat(prompt, system="你是工程推荐助手，帮用户找到合适的代码工程。", temperature=0.5, max_tokens=600)
+        reply = await llm_chat(prompt, system="你是工程推荐助手，帮用户找到合适的代码工程。", temperature=0.5, max_tokens=2048)
         if not reply:
             reply = _fallback_reply(local_names, msg)
     except Exception:
@@ -216,7 +216,7 @@ async def chat_stream(req: ChatRequest):
                             {"role": "user", "content": prompt},
                         ],
                         "temperature": 0.5,
-                        "max_tokens": 600,
+                        "max_tokens": 2048,
                         "stream": True,
                     },
                 ) as resp:
