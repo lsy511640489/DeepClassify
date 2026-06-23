@@ -9,8 +9,8 @@
         <Border CornerRadius="8" Padding="16"
                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
             <StackPanel Spacing="8">
-                <TextBlock Text="暗色模式" FontWeight="SemiBold" />
-                <ToggleSwitch IsChecked="{Binding DarkMode}" />
+                <TextBlock Text="🌸 少女粉模式" FontWeight="SemiBold" />
+                <ToggleSwitch IsChecked="{Binding PinkMode}" />
             </StackPanel>
         </Border>
         <Border CornerRadius="8" Padding="16"

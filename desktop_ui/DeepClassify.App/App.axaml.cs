@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using DeepClassify.App.Services;
 using DeepClassify.App.ViewModels;
 
 namespace DeepClassify.App;
@@ -20,6 +21,7 @@ public partial class App : Application
             desktop.MainWindow = new MainWindow();
         }
 
+        ThemeService.Init();
         base.OnFrameworkInitializationCompleted();
     }
 }

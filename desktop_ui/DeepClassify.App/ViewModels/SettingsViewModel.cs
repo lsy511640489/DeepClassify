@@ -8,9 +8,15 @@ public partial class SettingsViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
     [ObservableProperty] private string _reindexStatus = "";
-    [ObservableProperty] private bool _darkMode = true;
+    [ObservableProperty] private bool _pinkMode;
 
-    public SettingsViewModel(ApiClient api) => _api = api;
+    public SettingsViewModel(ApiClient api)
+    {
+        _api = api;
+        _pinkMode = ThemeService.IsPinkMode;
+    }
+
+    partial void OnPinkModeChanged(bool value) => ThemeService.SetPinkMode(value);
 
     [RelayCommand]
     private async Task ReindexAsync()
