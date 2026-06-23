@@ -230,8 +230,10 @@ async def chat_stream(req: ChatRequest):
                                             yield f"data: {content}\n\n"
                                 except Exception:
                                     pass
+            except httpx.RemoteProtocolError:
+                yield "data: [ERROR] API连接中断，请检查Key和网络\n\n"
             except httpx.HTTPStatusError as e:
-                yield f"data: [ERROR] HTTP {e.response.status_code}\n\n"
+                yield f"data: [ERROR] API返回错误 {e.response.status_code}\n\n"
             except Exception as e:
                 yield f"data: [ERROR] {type(e).__name__}: {str(e)[:100]}\n\n"
         yield "data: [DONE]\n\n"
