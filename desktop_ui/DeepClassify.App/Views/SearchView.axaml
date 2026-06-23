@@ -18,14 +18,17 @@
         <ItemsControl ItemsSource="{Binding Results}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border CornerRadius="8" Padding="12" Margin="0,4"
-                            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                    <Button CornerRadius="8" Padding="12" Margin="0,4"
+                            Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                            HorizontalContentAlignment="Stretch"
+                            Cursor="Hand"
+                            Click="OnResultClicked">
                         <StackPanel Spacing="4">
                             <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold" FontSize="15" />
                             <TextBlock Text="{Binding Source}" FontSize="11" Foreground="Gray" />
                             <TextBlock Text="{Binding BestScore, StringFormat='{}{0:P0}'}" FontSize="11" />
                         </StackPanel>
-                    </Border>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
