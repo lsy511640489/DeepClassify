@@ -113,13 +113,17 @@ async def chat_stream(req: ChatRequest):
             _empty_stream("请输入你想找的工程描述。"),
             media_type="text/event-stream")
 
-    prompt = f"""用户正在寻找："{msg}"
-请用友好的语气回复用户，根据你的知识推荐相关工程和开源项目。"""
+    prompt = f"""用户问题：「{msg}」
+
+请用友好的中文回复用户。你可以：
+1. 根据你的知识推荐相关的开源项目或工具（含 GitHub 链接）
+2. 给出简要的说明和理由
+请回复完整内容，不要只回一两个字。"""
 
     async def token_stream():
         api_key = _llm_config.get("api_key") or os.environ.get("DEEPSEEK_API_KEY", "")
         if not api_key:
-            yield f"data: 请先在设置中配置 API Key\n\n"
+            yield "data: 请先在设置中配置 API Key\n\n"
             yield "data: [DONE]\n\n"
             return
 
@@ -138,7 +142,7 @@ async def chat_stream(req: ChatRequest):
                     json={
                         "model": model,
                         "messages": [
-                            {"role": "system", "content": "你是工程推荐助手。"},
+                            {"role": "system", "content": "你是工程推荐助手，用中文回复，内容要完整丰富。"},
                             {"role": "user", "content": prompt},
                         ],
                         "temperature": 0.5,
@@ -147,20 +151,28 @@ async def chat_stream(req: ChatRequest):
                     },
                 ) as resp:
                     resp.raise_for_status()
-                    async for line in resp.aiter_lines():
-                        if line.startswith("data: "):
-                            data = line[6:]
-                            if data == "[DONE]":
-                                break
-                            import json
-                            try:
-                                chunk = json.loads(data)
-                                delta = chunk["choices"][0].get("delta", {})
-                                content = delta.get("content", "")
-                                if content:
-                                    yield f"data: {content}\n\n"
-                            except Exception:
-                                pass
+                    buffer = ""
+                    async for text in resp.aiter_text():
+                        buffer += text
+                        while "\n" in buffer:
+                            line, buffer = buffer.split("\n", 1)
+                            line = line.strip()
+                            if not line:
+                                continue
+                            if line.startswith("data: "):
+                                data = line[6:].strip()
+                                if data == "[DONE]":
+                                    break
+                                import json
+                                try:
+                                    chunk = json.loads(data)
+                                    choices = chunk.get("choices", [])
+                                    if choices:
+                                        content = choices[0].get("delta", {}).get("content", "")
+                                        if content:
+                                            yield f"data: {content}\n\n"
+                                except Exception:
+                                    pass
             except Exception as e:
                 yield f"data: [ERROR] {str(e)}\n\n"
         yield "data: [DONE]\n\n"

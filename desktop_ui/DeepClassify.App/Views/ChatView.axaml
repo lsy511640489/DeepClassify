@@ -56,12 +56,19 @@
             <!-- Input -->
             <Border Grid.Row="1" Padding="4,6,4,4" BorderBrush="#e2e8f0" BorderThickness="0,1,0,0">
                 <DockPanel>
+                    <!-- Stop button (visible when streaming) -->
+                    <Button DockPanel.Dock="Right" Content="■"
+                            Command="{Binding StopMessageCommand}"
+                            Background="#ef4444" Foreground="White"
+                            Width="30" Height="30" CornerRadius="15" FontSize="10"
+                            IsVisible="{Binding IsSending}" />
+                    <!-- Send button (visible when idle) -->
                     <Button DockPanel.Dock="Right" Content="↑"
                             Command="{Binding SendMessageCommand}"
                             Background="{DynamicResource ThemeAccent}" Foreground="White"
                             Width="30" Height="30" CornerRadius="15" FontSize="14"
-                            IsEnabled="{Binding IsSending, Converter={x:Static BoolConverters.Not}}" />
-                    <TextBox Text="{Binding InputText}" AcceptsReturn="True"
+                            IsVisible="{Binding IsSending, Converter={x:Static BoolConverters.Not}}" />
+                    <TextBox x:Name="InputBox" Text="{Binding InputText}" AcceptsReturn="True"
                              PlaceholderText="问AI..."
                              Padding="10,6" FontSize="11"
                              Background="Transparent" BorderThickness="0"

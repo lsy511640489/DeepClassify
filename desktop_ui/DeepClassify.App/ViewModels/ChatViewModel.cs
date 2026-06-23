@@ -9,6 +9,7 @@ namespace DeepClassify.App.ViewModels;
 public partial class ChatViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
+    private CancellationTokenSource? _cts;
     private static int _nextId;
 
     [ObservableProperty] private string _inputText = "";
@@ -31,31 +32,49 @@ public partial class ChatViewModel : ViewModelBase
         Messages.Add(aiMsg);
         HasMessages = true;
         IsSending = true;
+        _cts = new CancellationTokenSource();
 
         var content = "";
         try
         {
-            await foreach (var token in _api.SendChatStream(text))
+            await foreach (var token in _api.SendChatStream(text).WithCancellation(_cts.Token))
             {
                 content += token;
-                var idx = Messages.IndexOf(aiMsg);
-                if (idx >= 0)
-                    Messages[idx] = new ChatMsg("assistant", content, aiMsg.Id, true);
+                var idx = FindAiIdx(aiMsg);
+                if (idx >= 0) Messages[idx] = new ChatMsg("assistant", content, aiMsg.Id, !_cts.IsCancellationRequested);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // User cancelled
         }
         catch
         {
-            var idx = Messages.IndexOf(aiMsg);
+            var idx = FindAiIdx(aiMsg);
             if (idx >= 0 && string.IsNullOrEmpty(content))
                 Messages[idx] = new ChatMsg("assistant", "抱歉，AI 服务暂时不可用。", aiMsg.Id, false);
         }
         finally
         {
-            var idx = Messages.IndexOf(aiMsg);
+            var idx = FindAiIdx(aiMsg);
             if (idx >= 0)
-                Messages[idx] = new ChatMsg("assistant", content, aiMsg.Id, false);
+                Messages[idx] = new ChatMsg("assistant", content + (_cts?.IsCancellationRequested == true ? " [已停止]" : ""), aiMsg.Id, false);
             IsSending = false;
+            _cts = null;
         }
+    }
+
+    [RelayCommand]
+    private void StopMessage()
+    {
+        _cts?.Cancel();
+    }
+
+    private int FindAiIdx(ChatMsg msg)
+    {
+        for (int i = Messages.Count - 1; i >= 0; i--)
+            if (Messages[i].Id == msg.Id) return i;
+        return -1;
     }
 }
 
