@@ -27,6 +27,7 @@ data/projects/*
 data/docs/*
 data/vectordb/*
 data/logs/*
+data/llm_config.json
 data/database.sqlite
 !data/.gitkeep
 
