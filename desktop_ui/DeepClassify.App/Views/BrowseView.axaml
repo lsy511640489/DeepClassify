@@ -18,7 +18,7 @@
             <Border Grid.Column="0" CornerRadius="8" Padding="12"
                     Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
                 <ScrollViewer>
-                    <TreeView ItemsSource="{Binding Tree}">
+                    <TreeView ItemsSource="{Binding Tree}" SelectedItem="{Binding SelectedTreeItem}">
                         <TreeView.ItemTemplate>
                             <TreeDataTemplate ItemsSource="{Binding Children}">
                                 <StackPanel Orientation="Horizontal" Spacing="4" Margin="2">

@@ -14,6 +14,8 @@ public partial class ProjectDetailViewModel : ViewModelBase
     [ObservableProperty] private string _classificationReason = "";
     [ObservableProperty] private string _mdContent = "";
 
+    public event Action? GoBackRequested;
+
     public ProjectDetailViewModel(ApiClient api, string projectId)
     {
         _api = api; _projectId = projectId; _ = LoadAsync();
@@ -21,33 +23,46 @@ public partial class ProjectDetailViewModel : ViewModelBase
 
     private async Task LoadAsync()
     {
-        var p = await _api.GetProject(_projectId);
-        if (p == null) return;
-        ProjectName = p.Name;
-        if (p.Classification?.Path != null)
+        try
         {
-            try
+            var p = await _api.GetProject(_projectId);
+            if (p == null) return;
+            ProjectName = p.Name;
+            if (p.Classification?.Path != null)
             {
-                var parts = JsonSerializer.Deserialize<List<string>>(p.Classification.Path);
-                ClassificationPath = parts != null ? string.Join(" › ", parts) : "";
+                try
+                {
+                    var parts = JsonSerializer.Deserialize<List<string>>(p.Classification.Path);
+                    ClassificationPath = parts != null ? string.Join(" > ", parts) : "";
+                }
+                catch { ClassificationPath = p.Classification.Path; }
             }
-            catch { ClassificationPath = p.Classification.Path; }
+            ClassificationReason = p.Classification?.Reasoning ?? "";
+            var doc = await _api.GetProjectDoc(_projectId);
+            if (doc != null) MdContent = doc.Content;
         }
-        ClassificationReason = p.Classification?.Reasoning ?? "";
-        var doc = await _api.GetProjectDoc(_projectId);
-        if (doc != null) MdContent = doc.Content;
+        catch { /* data not available */ }
     }
 
     [RelayCommand] private async Task ReclassifyAsync()
     {
-        await _api.ReclassifyProject(_projectId);
-        await LoadAsync();
+        try
+        {
+            await _api.ReclassifyProject(_projectId);
+            await LoadAsync();
+        }
+        catch { }
     }
 
     [RelayCommand] private async Task DeleteAsync()
     {
-        await _api.DeleteProject(_projectId);
+        try
+        {
+            await _api.DeleteProject(_projectId);
+        }
+        catch { }
     }
 
-    [RelayCommand] private static void GoBack() { /* Navigation handled by parent */ }
+    [RelayCommand]
+    private void GoBack() => GoBackRequested?.Invoke();
 }

@@ -13,13 +13,24 @@ public partial class BrowseViewModel : ViewModelBase
     [ObservableProperty] private string? _selectedPath;
     [ObservableProperty] private string? _mdContent;
     [ObservableProperty] private bool _isViewingFile;
+    [ObservableProperty] private TreeNode? _selectedTreeItem;
 
     public BrowseViewModel(ApiClient api) { _api = api; _ = LoadAsync(); }
 
     private async Task LoadAsync()
     {
-        var items = await _api.GetDocsTree();
-        Tree = new ObservableCollection<TreeNode>(items);
+        try
+        {
+            var items = await _api.GetDocsTree();
+            Tree = new ObservableCollection<TreeNode>(items);
+        }
+        catch { }
+    }
+
+    partial void OnSelectedTreeItemChanged(TreeNode? value)
+    {
+        if (value?.Path != null)
+            _ = SelectFile(value.Path);
     }
 
     [RelayCommand]
@@ -27,8 +38,12 @@ public partial class BrowseViewModel : ViewModelBase
     {
         if (path == null) return;
         SelectedPath = path;
-        MdContent = await _api.ReadDocFile(path);
-        IsViewingFile = true;
+        try
+        {
+            MdContent = await _api.ReadDocFile(path);
+            IsViewingFile = true;
+        }
+        catch { }
     }
 
     [RelayCommand]
@@ -37,5 +52,6 @@ public partial class BrowseViewModel : ViewModelBase
         IsViewingFile = false;
         SelectedPath = null;
         MdContent = null;
+        SelectedTreeItem = null;
     }
 }

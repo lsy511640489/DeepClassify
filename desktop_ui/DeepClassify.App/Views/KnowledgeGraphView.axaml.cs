@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Media;
 using DeepClassify.App.ViewModels;
@@ -20,6 +22,7 @@ public partial class KnowledgeGraphView : UserControl
             if (DataContext is KnowledgeGraphViewModel vm)
             {
                 vm.NodesChanged += (_, _) => InvalidateVisual();
+                if (vm.Nodes.Count > 0) InvalidateVisual();
             }
         };
     }
@@ -49,7 +52,7 @@ public partial class KnowledgeGraphView : UserControl
 
     private void OnWheel(object? s, PointerWheelEventArgs e) { }
 
-    private void InvalidateVisual()
+    private new void InvalidateVisual()
     {
         if (DataContext is not KnowledgeGraphViewModel vm) return;
         var canvas = GraphCanvas;

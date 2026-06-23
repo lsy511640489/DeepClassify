@@ -11,8 +11,8 @@
             <TextBlock Text="输入工程路径即可自动分析" Foreground="Gray" FontSize="13" />
 
             <!-- Register -->
-            <DockPanel Spacing="8">
-                <TextBox Text="{Binding RegisterPath}" Watermark="C:\Users\xxx\MyProject"
+            <DockPanel>
+                <TextBox Text="{Binding RegisterPath}" PlaceholderText="C:\Users\xxx\MyProject"
                          Width="400" Padding="8,6" />
                 <Button Content="注册工程" Command="{Binding RegisterCommand}"
                         Background="#2563eb" Foreground="White" Padding="16,6"
@@ -28,7 +28,7 @@
             </Border>
 
             <!-- Stats -->
-            <WrapPanel Spacing="12">
+            <WrapPanel>
                 <Border Background="#eff6ff" Padding="16" CornerRadius="8"
                         BorderBrush="#bfdbfe" BorderThickness="1">
                     <StackPanel><TextBlock Text="总工程" FontSize="11" Foreground="Gray" />
@@ -46,12 +46,16 @@
             <!-- Projects -->
             <TextBlock Text="工程列表" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" />
             <ItemsControl ItemsSource="{Binding Projects}">
-                <ItemsControl.ItemsPanel><WrapPanel /></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Width="220" Height="100" Margin="0,0,8,8"
                                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                                CornerRadius="8" Padding="12">
+                                CornerRadius="8" Padding="12"
+                                Cursor="Hand"
+                                Tapped="OnProjectTapped">
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" />
