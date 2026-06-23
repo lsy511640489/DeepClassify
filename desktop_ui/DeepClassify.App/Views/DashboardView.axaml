@@ -16,10 +16,53 @@
                          Width="400" Padding="8,6" />
                 <Button Content="注册工程" Command="{Binding RegisterCommand}"
                         Background="#2563eb" Foreground="White" Padding="16,6"
+                        CornerRadius="6" Margin="0,0,4,0" />
+                <Button Content="📁 浏览..." Command="{Binding ToggleBrowseCommand}"
+                        Background="#0891b2" Foreground="White" Padding="16,6"
                         CornerRadius="6" />
             </DockPanel>
             <TextBlock Text="{Binding StatusMsg}" FontSize="11" Foreground="Gray"
                        IsVisible="{Binding StatusMsg, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <!-- File Browser -->
+            <Border IsVisible="{Binding IsBrowsing}" CornerRadius="8" Padding="12"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="#cbd5e1" BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <!-- Header: path + parent -->
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="⬆ 上级" Command="{Binding BrowseParentCommand}"
+                                IsEnabled="{Binding BrowseParentPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                Padding="10,4" CornerRadius="4" FontSize="12" />
+                        <TextBlock Text="{Binding CurrentBrowsePath}" FontSize="12"
+                                   Foreground="#475569" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <!-- Folder list -->
+                    <ListBox x:Name="BrowseListBox" ItemsSource="{Binding BrowseItems}"
+                             SelectionMode="Multiple" Height="240"
+                             Background="Transparent">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="2">
+                                    <TextBlock Text="{Binding Type, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               FontSize="14" IsVisible="False" />
+                                    <TextBlock Text="📁" FontSize="14" />
+                                    <TextBlock Text="{Binding Name}" FontSize="13"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Type}" FontSize="10"
+                                               Foreground="Gray" VerticalAlignment="Center"
+                                               IsVisible="False" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <!-- Footer: register selected -->
+                    <Button Content="注册选中工程" Click="OnRegisterSelected"
+                            Background="#2563eb" Foreground="White" Padding="14,6"
+                            CornerRadius="6" HorizontalAlignment="Left" FontSize="13" />
+                </StackPanel>
+            </Border>
 
             <!-- Knowledge Graph -->
             <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"

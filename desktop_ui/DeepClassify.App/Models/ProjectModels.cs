@@ -51,3 +51,7 @@ public record GraphNode(
 public record GraphResponse(List<GraphNode> Nodes, List<object> Edges);
 
 public record RegisterRequest(string Path);
+
+public record BrowseItem(string Name, string Path, string Type);
+
+public record BrowseResponse(string Current, string? Parent, List<BrowseItem> Items);

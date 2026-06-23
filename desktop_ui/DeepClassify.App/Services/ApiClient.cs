@@ -85,6 +85,15 @@ public class ApiClient
     public async Task<GraphResponse?> GetGraph()
         => await _http.GetFromJsonAsync<GraphResponse>("knowledge/graph", JsonOptions);
 
+    // File Browser
+    public async Task<BrowseResponse?> BrowseFolder(string? path = null)
+    {
+        var url = "system/browse";
+        if (!string.IsNullOrEmpty(path))
+            url += $"?path={Uri.EscapeDataString(path)}";
+        return await _http.GetFromJsonAsync<BrowseResponse>(url, JsonOptions);
+    }
+
     private record ProjectListResponse(List<ProjectItem> Items, int Offset, int Limit, int Count);
     private record DocReadResponse(string Path, string Content);
 }

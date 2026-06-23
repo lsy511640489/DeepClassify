@@ -16,25 +16,47 @@ public partial class DashboardViewModel : ViewModelBase
     [ObservableProperty] private string _registerPath = "";
     [ObservableProperty] private string _statusMsg = "";
 
+    // File browser state
+    [ObservableProperty] private bool _isBrowsing;
+    [ObservableProperty] private string _currentBrowsePath = "";
+    [ObservableProperty] private string _browseParentPath = "";
+    [ObservableProperty] private ObservableCollection<BrowseItem> _browseItems = [];
+
     public DashboardViewModel(ApiClient api)
     {
         _api = api;
         _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
+    [RelayCommand]
+    private async Task ToggleBrowse()
     {
-        IsLoading = true;
-        try
-        {
-            Stats = await _api.GetStats();
-            var items = await _api.GetProjects();
-            Projects = new ObservableCollection<ProjectItem>(items);
-            var graph = await _api.GetGraph();
-            if (graph != null) GraphNodes = graph.Nodes;
-        }
-        catch { }
-        finally { IsLoading = false; }
+        IsBrowsing = !IsBrowsing;
+        if (IsBrowsing)
+            await LoadBrowseFolder(null);
+    }
+
+    [RelayCommand]
+    private async Task BrowseFolder(string? path)
+    {
+        await LoadBrowseFolder(path);
+    }
+
+    [RelayCommand]
+    private async Task BrowseParent()
+    {
+        if (!string.IsNullOrEmpty(BrowseParentPath))
+            await LoadBrowseFolder(BrowseParentPath);
+    }
+
+    private async Task LoadBrowseFolder(string? path)
+    {
+        var r = await _api.BrowseFolder(path);
+        if (r == null) return;
+        CurrentBrowsePath = r.Current;
+        BrowseParentPath = r.Parent ?? "";
+        BrowseItems = new ObservableCollection<BrowseItem>(
+            r.Items.OrderBy(i => i.Type != "dir").ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase));
     }
 
     [RelayCommand]
@@ -50,5 +72,22 @@ public partial class DashboardViewModel : ViewModelBase
             await LoadAsync();
         }
         catch (Exception e) { StatusMsg = $"失败: {e.Message}"; }
+    }
+
+    public async Task LoadProjects() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            Stats = await _api.GetStats();
+            var items = await _api.GetProjects();
+            Projects = new ObservableCollection<ProjectItem>(items);
+            var graph = await _api.GetGraph();
+            if (graph != null) GraphNodes = graph.Nodes;
+        }
+        catch { }
+        finally { IsLoading = false; }
     }
 }
