@@ -10,6 +10,7 @@
                     PointerPressed="OnPointerPressed"
                     PointerMoved="OnPointerMoved"
                     PointerReleased="OnPointerReleased"
+                    Tapped="OnCanvasTapped"
                     PointerWheelChanged="OnWheel" />
             <!-- Legend -->
             <!-- Legend浮动图例 -->

@@ -46,7 +46,7 @@ public record TreeResponse(List<TreeNode> Tree);
 
 public record GraphNode(
     string Id, string Label, string Category, string? L2,
-    string Color, double Size, int FileCount);
+    string Color, double Size, int FileCount, string? ProjectId = null);
 
 public record GraphResponse(List<GraphNode> Nodes, List<object> Edges);
 

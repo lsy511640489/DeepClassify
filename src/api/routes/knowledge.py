@@ -29,6 +29,20 @@ async def get_graph():
     """基于 data/projects/ 下的 MD 文件生成知识图谱。"""
     config = get_config()
     root = _Path(config["storage"]["projects_root"])
+
+    # 查数据库获取 project_id 映射
+    name_to_pid: dict[str, str] = {}
+    try:
+        from ...storage.database import get_session_factory
+        from sqlalchemy import text
+        factory = get_session_factory()
+        async with factory() as session:
+            result = await session.execute(text("SELECT id, name FROM projects"))
+            for row in result.fetchall():
+                name_to_pid[row[1]] = row[0]
+    except Exception:
+        pass
+
     nodes: list[dict] = []
     seen: set[str] = set()
 
@@ -67,6 +81,7 @@ async def get_graph():
             "color": color,
             "size": round(r, 1),
             "fileCount": int(size),
+            "project_id": name_to_pid.get(name, ""),
         })
 
     return {"nodes": nodes, "edges": []}

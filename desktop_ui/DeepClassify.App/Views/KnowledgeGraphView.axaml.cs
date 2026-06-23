@@ -84,6 +84,28 @@ public partial class KnowledgeGraphView : UserControl
 
     private void OnWheel(object? s, PointerWheelEventArgs e) { }
 
+    private void OnCanvasTapped(object? s, TappedEventArgs e)
+    {
+        if (DataContext is not KnowledgeGraphViewModel vm) return;
+        if (TopLevel.GetTopLevel(this) is not MainWindow mw) return;
+        if (mw.DataContext is not MainViewModel mainVm) return;
+
+        var pos = e.GetPosition(GraphCanvas);
+        foreach (var node in vm.Nodes)
+        {
+            if (!_nodeBounds.TryGetValue(node.Id, out var b)) continue;
+            double dx = pos.X - b.x;
+            double dy = pos.Y - b.y;
+            double r = b.size / 2 + 8;
+            if (dx * dx + dy * dy <= r * r)
+            {
+                if (!string.IsNullOrEmpty(node.ProjectId))
+                    mainVm.NavigateToProject(node.ProjectId);
+                break;
+            }
+        }
+    }
+
     private new void InvalidateVisual()
     {
         if (DataContext is not KnowledgeGraphViewModel vm) return;
