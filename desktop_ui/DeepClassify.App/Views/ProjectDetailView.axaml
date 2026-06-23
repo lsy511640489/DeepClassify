@@ -20,8 +20,27 @@
                 <Button Content="🔄 重新分类" Command="{Binding ReclassifyCommand}"
                         Padding="12,6" CornerRadius="6"
                         Background="{DynamicResource ThemeAccent}" Foreground="White" />
-                <Button Content="🗑 删除" Command="{Binding DeleteCommand}"
-                        Padding="12,6" CornerRadius="6" Foreground="#dc2626" />
+                <!-- Normal delete button -->
+                <Button Content="🗑 删除" Command="{Binding RequestDeleteCommand}"
+                        Padding="12,6" CornerRadius="6" Foreground="#dc2626"
+                        IsVisible="{Binding IsConfirming, Converter={x:Static BoolConverters.Not}}" />
+                <!-- Confirmation -->
+                <TextBlock Text="⚠ 确定删除？此操作不可恢复"
+                           IsVisible="{Binding IsConfirming}"
+                           FontSize="13" Foreground="#dc2626"
+                           VerticalAlignment="Center" Margin="8,0" />
+                <Button Content="是，删除" Command="{Binding ConfirmDeleteCommand}"
+                        IsVisible="{Binding IsConfirming}"
+                        Padding="10,6" CornerRadius="6"
+                        Background="#dc2626" Foreground="White" />
+                <Button Content="取消" Command="{Binding CancelDeleteCommand}"
+                        IsVisible="{Binding IsConfirming}"
+                        Padding="10,6" CornerRadius="6" />
+                <!-- Deleting state -->
+                <TextBlock Text="⏳ 删除中..."
+                           IsVisible="{Binding IsDeleting}"
+                           FontSize="13" Foreground="#f59e0b"
+                           VerticalAlignment="Center" />
             </StackPanel>
             <Border CornerRadius="8" Padding="16"
                     Background="{DynamicResource SystemControlBackgroundAltHighBrush}">

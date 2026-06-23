@@ -14,6 +14,8 @@ public partial class ProjectDetailViewModel : ViewModelBase
     [ObservableProperty] private string _classificationPath = "";
     [ObservableProperty] private string _classificationReason = "";
     [ObservableProperty] private string _mdContent = "";
+    [ObservableProperty] private bool _isConfirming;
+    [ObservableProperty] private bool _isDeleting;
 
     public event Action? GoBackRequested;
 
@@ -43,26 +45,32 @@ public partial class ProjectDetailViewModel : ViewModelBase
             var doc = await _api.GetProjectDoc(_projectId);
             if (doc != null) MdContent = doc.Content;
         }
-        catch { /* data not available */ }
+        catch { }
     }
 
     [RelayCommand] private async Task ReclassifyAsync()
     {
-        try
-        {
-            await _api.ReclassifyProject(_projectId);
-            await LoadAsync();
-        }
+        try { await _api.ReclassifyProject(_projectId); await LoadAsync(); }
         catch { }
     }
 
-    [RelayCommand] private async Task DeleteAsync()
+    [RelayCommand]
+    private void RequestDelete() => IsConfirming = true;
+
+    [RelayCommand]
+    private void CancelDelete() => IsConfirming = false;
+
+    [RelayCommand]
+    private async Task ConfirmDeleteAsync()
     {
+        IsConfirming = false;
+        IsDeleting = true;
         try
         {
             await _api.DeleteProject(_projectId);
         }
         catch { }
+        GoBackRequested?.Invoke();
     }
 
     [RelayCommand]
