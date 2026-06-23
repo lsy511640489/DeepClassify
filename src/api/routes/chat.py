@@ -140,15 +140,13 @@ async def chat_stream(req: ChatRequest):
     items: list[str] = []
 
     for r in (local_results or []):
-        score = r.get("best_score", 0)
-        if score < 0.3:
-            continue
         name = r.get("project_name", "")
         if name and name not in seen:
             seen.add(name)
+            score = r.get("best_score", 0)
             chunks = r.get("matched_chunks", [])
             desc = chunks[0]["text"][:150] if chunks else ""
-            items.append(f"- {name} (置信度{score:.0%}): {desc}")
+            items.append(f"- {name} (匹配度{score:.0%}): {desc}")
 
     # 关键词兜底
     if len(items) < 3:
