@@ -6,7 +6,7 @@
     <Border Padding="4,0">
         <Grid RowDefinitions="*,Auto">
             <!-- Messages -->
-            <ScrollViewer Grid.Row="0" MaxHeight="300">
+            <ScrollViewer Grid.Row="0">
                 <StackPanel>
                     <ItemsControl ItemsSource="{Binding Messages}">
                         <ItemsControl.ItemTemplate>
