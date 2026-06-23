@@ -40,20 +40,20 @@
                     </DockPanel>
                     <!-- Folder list -->
                     <ListBox x:Name="BrowseListBox" ItemsSource="{Binding BrowseItems}"
-                             SelectionMode="Multiple" Height="240"
-                             Background="Transparent">
+                             Height="240" Background="Transparent" BorderThickness="0">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="2">
-                                    <TextBlock Text="{Binding Type, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                               FontSize="14" IsVisible="False" />
-                                    <TextBlock Text="📁" FontSize="14" />
-                                    <TextBlock Text="{Binding Name}" FontSize="13"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Type}" FontSize="10"
-                                               Foreground="Gray" VerticalAlignment="Center"
-                                               IsVisible="False" />
-                                </StackPanel>
+                                <DockPanel Margin="1">
+                                    <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center"
+                                              Margin="0,0,6,0"
+                                              IsCheckedChanged="OnBrowseItemChanged" />
+                                    <Button Content="{Binding Name}"
+                                            Click="OnBrowseItemClicked"
+                                            Background="Transparent"
+                                            HorizontalContentAlignment="Left"
+                                            BorderThickness="0" Cursor="Hand"
+                                            Padding="6,3" />
+                                </DockPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
