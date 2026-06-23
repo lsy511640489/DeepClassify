@@ -115,18 +115,52 @@ async def chat_stream(req: ChatRequest):
 
     # RAG 搜索本地工程
     local_results = await rag_search(msg, top_k=5)
-    local_text = ""
-    if local_results:
-        items = []
-        for r in local_results[:5]:
-            name = r.get("project_name", "")
+    seen: set[str] = set()
+    items: list[str] = []
+
+    for r in (local_results or []):
+        score = r.get("best_score", 0)
+        if score < 0.3:
+            continue
+        name = r.get("project_name", "")
+        if name and name not in seen:
+            seen.add(name)
             chunks = r.get("matched_chunks", [])
             desc = chunks[0]["text"][:150] if chunks else ""
-            if name:
-                items.append(f"- {name}: {desc}")
-        local_text = "\n".join(items) if items else "（无本地匹配）"
-    else:
-        local_text = "（无本地匹配）"
+            items.append(f"- {name} (置信度{score:.0%}): {desc}")
+
+    # 关键词兜底
+    if len(items) < 3:
+        try:
+            from ...storage.database import get_session_factory
+            from sqlalchemy import text
+            factory = get_session_factory()
+            async with factory() as session:
+                keywords = [kw for kw in msg.split() if len(kw) >= 2]
+                for kw in keywords[:3]:
+                    result = await session.execute(
+                        text(
+                            "SELECT DISTINCT p.name FROM projects p "
+                            "WHERE p.name LIKE :q OR p.id IN ("
+                            "  SELECT sc.project_id FROM search_chunks sc "
+                            "  WHERE sc.chunk_text LIKE :q2"
+                            ") LIMIT 5"
+                        ),
+                        {"q": f"%{kw}%", "q2": f"%{kw}%"},
+                    )
+                    for row in result.fetchall():
+                        pname = row[0]
+                        if pname and pname not in seen:
+                            seen.add(pname)
+                            items.append(f"- {pname}")
+                            if len(items) >= 8:
+                                break
+                    if len(items) >= 8:
+                        break
+        except Exception:
+            pass
+
+    local_text = "\n".join(items) if items else "（无本地匹配）"
 
     prompt = f"""用户问题：「{msg}」
 
