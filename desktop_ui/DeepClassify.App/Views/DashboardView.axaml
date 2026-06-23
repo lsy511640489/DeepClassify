@@ -45,17 +45,20 @@
 
             <!-- Projects -->
             <TextBlock Text="工程列表" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" />
-            <ItemsControl ItemsSource="{Binding Projects}">
-                <ItemsControl.ItemsPanel>
+            <ListBox x:Name="ProjectList" ItemsSource="{Binding Projects}"
+                     Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectionMode="Single"
+                     SelectionChanged="OnProjectSelected">
+                <ListBox.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Border Width="220" Height="100" Margin="0,0,8,8"
                                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                                 CornerRadius="8" Padding="12"
-                                Cursor="Hand"
-                                Tapped="OnProjectTapped">
+                                Cursor="Hand">
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" />
@@ -65,8 +68,8 @@
                             </StackPanel>
                         </Border>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

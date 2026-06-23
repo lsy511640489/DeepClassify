@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Avalonia.Input;
+using Avalonia.Interactivity;
 using DeepClassify.App.Models;
 using DeepClassify.App.Services;
 using DeepClassify.App.ViewModels;
@@ -10,7 +10,7 @@ public partial class DashboardView : UserControl
 {
     public DashboardView() => InitializeComponent();
 
-    protected override async void OnLoaded(Avalonia.Interactivity.RoutedEventArgs e)
+    protected override async void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
         try
@@ -24,19 +24,20 @@ public partial class DashboardView : UserControl
                 GraphView.DataContext = vm;
             }
         }
-        catch
-        {
-            // graph not available, leave empty
-        }
+        catch { }
     }
 
-    private void OnProjectTapped(object? sender, TappedEventArgs e)
+    private void OnProjectSelected(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is Control { DataContext: ProjectItem item }
-            && VisualRoot is MainWindow mainWindow
-            && mainWindow.DataContext is MainViewModel mainVm)
-        {
-            mainVm.NavigateToProject(item.Id);
-        }
+        if (e.AddedItems is not { Count: > 0 }) return;
+        if (e.AddedItems[0] is not ProjectItem item) return;
+        if (VisualRoot is not MainWindow mw) return;
+        if (mw.DataContext is not MainViewModel mainVm) return;
+
+        mainVm.NavigateToProject(item.Id);
+
+        // Clear selection immediately so user can re-click same item later
+        if (sender is ListBox lb)
+            lb.SelectedItem = null;
     }
 }
