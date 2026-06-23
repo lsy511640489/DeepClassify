@@ -4,12 +4,14 @@
              x:Class="DeepClassify.App.Views.SearchView">
     <Design.DataContext><vm:SearchViewModel /></Design.DataContext>
     <StackPanel Spacing="12" Margin="24">
-        <TextBlock Text="搜索工程" FontSize="24" FontWeight="Bold" />
+        <TextBlock Text="搜索工程" FontSize="24" FontWeight="Bold"
+                   Foreground="{DynamicResource ThemeAccent}" />
         <TextBlock Text="自然语言语义搜索" FontSize="13" Foreground="Gray" />
         <DockPanel>
             <TextBox Text="{Binding Query}" PlaceholderText="描述你想找的工程..." Padding="10,8" Width="400" />
             <Button Content="搜索" Command="{Binding SearchCommand}"
-                    Background="#2563eb" Foreground="White" Padding="20,8" CornerRadius="6" />
+                    Background="{DynamicResource ThemeAccent}" Foreground="White"
+                    Padding="20,8" CornerRadius="6" />
         </DockPanel>
         <TextBlock Text="{Binding Total, StringFormat='{}找到 {0} 个结果'}"
                    IsVisible="{Binding HasSearched}" FontSize="13" Foreground="Gray" />

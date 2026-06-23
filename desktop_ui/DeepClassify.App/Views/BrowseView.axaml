@@ -5,7 +5,8 @@
     <Design.DataContext><vm:BrowseViewModel /></Design.DataContext>
 
     <DockPanel Margin="24">
-        <TextBlock DockPanel.Dock="Top" Text="浏览文档" FontSize="24" FontWeight="Bold" Margin="0,0,0,4" />
+        <TextBlock DockPanel.Dock="Top" Text="浏览文档" FontSize="24" FontWeight="Bold"
+                   Foreground="{DynamicResource ThemeAccent}" Margin="0,0,0,4" />
         <TextBlock DockPanel.Dock="Top" Text="data/projects/ 下的工程总结 MD" FontSize="13" Foreground="Gray" Margin="0,0,0,12" />
 
         <!-- Back button -->
