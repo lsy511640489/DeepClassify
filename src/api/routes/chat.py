@@ -113,12 +113,30 @@ async def chat_stream(req: ChatRequest):
             _empty_stream("请输入你想找的工程描述。"),
             media_type="text/event-stream")
 
+    # RAG 搜索本地工程
+    local_results = await rag_search(msg, top_k=5)
+    local_text = ""
+    if local_results:
+        items = []
+        for r in local_results[:5]:
+            name = r.get("project_name", "")
+            chunks = r.get("matched_chunks", [])
+            desc = chunks[0]["text"][:150] if chunks else ""
+            if name:
+                items.append(f"- {name}: {desc}")
+        local_text = "\n".join(items) if items else "（无本地匹配）"
+    else:
+        local_text = "（无本地匹配）"
+
     prompt = f"""用户问题：「{msg}」
 
-请用友好的中文回复用户。你可以：
-1. 根据你的知识推荐相关的开源项目或工具（含 GitHub 链接）
-2. 给出简要的说明和理由
-请回复完整内容，不要只回一两个字。"""
+本地知识库中的匹配工程：
+{local_text}
+
+请用友好的中文回复用户：
+1. 首先介绍本地找到的相关工程（如果有），说明它们的特点和用途
+2. 如果本地没有合适的，可以推荐相关的开源项目或工具（含 GitHub 链接）
+请回复完整内容，不要只回一两个字。"""""
 
     async def token_stream():
         api_key = _llm_config.get("api_key") or os.environ.get("DEEPSEEK_API_KEY", "")
