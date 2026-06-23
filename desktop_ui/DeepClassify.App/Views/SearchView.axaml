@@ -8,7 +8,7 @@
                    Foreground="{DynamicResource ThemeAccent}" />
         <TextBlock Text="自然语言语义搜索" FontSize="13" Foreground="Gray" />
         <DockPanel>
-            <TextBox Text="{Binding Query}" PlaceholderText="描述你想找的工程..." Padding="10,8" Width="400" />
+            <TextBox x:Name="SearchBox" Text="{Binding Query}" PlaceholderText="描述你想找的工程... Enter搜索" Padding="10,8" Width="400" />
             <Button Content="搜索" Command="{Binding SearchCommand}"
                     Background="{DynamicResource ThemeAccent}" Foreground="White"
                     Padding="20,8" CornerRadius="6" />
