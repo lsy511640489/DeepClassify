@@ -2,8 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DeepClassify.App.ViewModels"
              xmlns:views="using:DeepClassify.App.Views"
+             xmlns:conv="using:DeepClassify.App.Converters"
              x:Class="DeepClassify.App.Views.DashboardView">
     <Design.DataContext><vm:DashboardViewModel /></Design.DataContext>
+    <UserControl.Resources>
+        <conv:StatusColorConverter x:Key="StatusColor" />
+        <conv:StatusLabelConverter x:Key="StatusLabel" />
+    </UserControl.Resources>
 
     <ScrollViewer>
         <StackPanel Spacing="16" Margin="24">
@@ -98,16 +103,21 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Border Width="220" Height="100" Margin="0,0,8,8"
-                                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                                CornerRadius="8" Padding="12"
-                                Cursor="Hand">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="Gray" />
-                                <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:yyyy-MM-dd}'}"
-                                           FontSize="10" Foreground="Gray" />
-                            </StackPanel>
+                                CornerRadius="8" Cursor="Hand" ClipToBounds="True"
+                                Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                            <Grid>
+                                <!-- Left color bar -->
+                                <Border Width="4" HorizontalAlignment="Left"
+                                        Background="{Binding Status, Converter={StaticResource StatusColor}}" />
+                                <StackPanel Margin="14,10,10,10">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" FontSize="13" />
+                                    <TextBlock Text="{Binding Status, Converter={StaticResource StatusLabel}}"
+                                               FontSize="11" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:yyyy-MM-dd}'}"
+                                               FontSize="10" Foreground="#94a3b8" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
