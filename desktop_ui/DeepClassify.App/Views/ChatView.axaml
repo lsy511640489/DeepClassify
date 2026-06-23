@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DeepClassify.App.ViewModels"
+             x:Class="DeepClassify.App.Views.ChatView">
+    <Design.DataContext><vm:ChatViewModel /></Design.DataContext>
+    <Border Padding="4,0">
+        <Grid RowDefinitions="*,Auto">
+            <!-- Messages -->
+            <ScrollViewer Grid.Row="0" MaxHeight="300">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Messages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,6" Padding="8,6" CornerRadius="6"
+                                        Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Role, StringFormat='{}{0}'}"
+                                                   FontSize="9" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource ThemeAccent}"
+                                                   IsVisible="False" />
+                                        <TextBlock Text="{Binding Content}" TextWrapping="Wrap"
+                                                   FontSize="11" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- Recommendations -->
+                    <ItemsControl ItemsSource="{Binding Recommendations}"
+                                  IsVisible="{Binding Recommendations.Count, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,2,0,4" Padding="6" CornerRadius="4"
+                                        Background="{DynamicResource ThemeAccentBg}"
+                                        BorderBrush="{DynamicResource ThemeAccent}"
+                                        BorderThickness="1">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                   FontSize="11" Foreground="{DynamicResource ThemeAccent}" />
+                                        <TextBlock Text="{Binding Description}" FontSize="10"
+                                                   Foreground="Gray" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+            <!-- Input -->
+            <DockPanel Grid.Row="1" Margin="0,8,0,0">
+                <Button DockPanel.Dock="Right" Content="发送"
+                        Command="{Binding SendMessageCommand}"
+                        Background="{DynamicResource ThemeAccent}" Foreground="White"
+                        Padding="10,6" CornerRadius="4" FontSize="11" />
+                <TextBox Text="{Binding InputText}" PlaceholderText="问AI推荐工程..."
+                         Padding="6,4" FontSize="11" />
+            </DockPanel>
+        </Grid>
+    </Border>
+</UserControl>

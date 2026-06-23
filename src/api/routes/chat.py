@@ -1,0 +1,86 @@
+"""AI 聊天 + 工程推荐路由。"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from ...llm_client import chat as llm_chat
+from ...rag_engine.retriever import search as rag_search
+
+router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+class ChatRequest(BaseModel):
+    message: str
+
+
+class RecommendedProject(BaseModel):
+    name: str
+    url: str = ""
+    description: str = ""
+    source: str = "local"  # local | external
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    recommendations: list[RecommendedProject] = []
+
+
+@router.post("", response_model=ChatResponse)
+async def chat_endpoint(req: ChatRequest):
+    """AI 对话 + 工程推荐：搜索本地 + LLM 推荐外部开源项目。"""
+    msg = req.message.strip()
+    if not msg:
+        return ChatResponse(reply="请输入你想找的工程描述。")
+
+    # 1. 搜索本地工程
+    local_results = await rag_search(msg, top_k=5)
+    seen_ids: set[str] = set()
+    recommendations: list[RecommendedProject] = []
+
+    for r in local_results:
+        pid = r.get("project_id", "")
+        name = r.get("project_name", "")
+        if pid and pid not in seen_ids and name:
+            seen_ids.add(pid)
+            chunks = r.get("matched_chunks", [])
+            desc = chunks[0]["text"][:200] if chunks else ""
+            recommendations.append(RecommendedProject(
+                name=name,
+                url=f"deepclassify://project/{pid}",
+                description=desc,
+                source="local",
+            ))
+
+    # 2. 用 LLM 生成推荐回复 + 外部项目建议
+    local_names = [r.name for r in recommendations]
+    local_text = "\n".join(f"- {n}" for n in local_names) if local_names else "（无本地匹配）"
+
+    prompt = f"""用户正在寻找："{msg}"
+
+本地已索引的匹配工程：
+{local_text}
+
+请：
+1. 用友好的语气回复用户，介绍找到的本地工程（如果有的话）
+2. 根据你的知识，推荐 2-3 个优质的外网开源项目（GitHub 链接），这些项目与用户需求相关
+
+回复格式（纯文本，不要 markdown）：
+第一段：对用户的回复和本地工程介绍
+第二段（如有）：外网推荐，每行格式：项目名 - 简介 - GitHub链接"""
+
+    try:
+        reply = await llm_chat(prompt, system="你是工程推荐助手，帮用户找到合适的代码工程。", temperature=0.5, max_tokens=600)
+        if not reply:
+            reply = _fallback_reply(local_names, msg)
+    except Exception:
+        reply = _fallback_reply(local_names, msg)
+
+    return ChatResponse(reply=reply, recommendations=recommendations)
+
+
+def _fallback_reply(local_names: list[str], query: str) -> str:
+    if local_names:
+        return f"根据你的需求「{query}」，我在本地找到以下相关工程：\n" + "\n".join(f"- {n}" for n in local_names)
+    return f"抱歉，本地没有找到与「{query}」匹配的工程。请尝试其他关键词，或先注册更多工程。"

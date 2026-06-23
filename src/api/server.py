@@ -10,7 +10,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from ..utils.event_bus import get_event_bus
 from ..utils.logging import get_logger, setup_logging
 from .middleware import RequestLoggingMiddleware, setup_middleware
-from .routes import knowledge, projects, search, system, taxonomy
+from .routes import chat, knowledge, projects, search, system, taxonomy
 
 logger = get_logger("server")
 
@@ -80,6 +80,7 @@ def create_app() -> FastAPI:
     app.include_router(projects.router, prefix="/api/v1")
     app.include_router(search.router, prefix="/api/v1")
     app.include_router(taxonomy.router, prefix="/api/v1")
+    app.include_router(chat.router, prefix="/api/v1")
     app.include_router(knowledge.router, prefix="/api/v1")
 
     # WebSocket

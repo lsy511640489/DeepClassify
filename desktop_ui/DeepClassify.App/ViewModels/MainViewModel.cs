@@ -8,8 +8,13 @@ public partial class MainViewModel : ViewModelBase
 {
     private readonly ApiClient _api = new();
     [ObservableProperty] private ViewModelBase _currentView;
+    public ChatViewModel ChatVm { get; }
 
-    public MainViewModel() => CurrentView = new DashboardViewModel(_api);
+    public MainViewModel()
+    {
+        ChatVm = new ChatViewModel(_api);
+        CurrentView = new DashboardViewModel(_api);
+    }
 
     [RelayCommand] private void Navigate(string page)
     {

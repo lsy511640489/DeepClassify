@@ -86,6 +86,13 @@ public class ApiClient
     public async Task<GraphResponse?> GetGraph()
         => await _http.GetFromJsonAsync<GraphResponse>("knowledge/graph", JsonOptions);
 
+    // Chat
+    public async Task<ChatResponse?> SendChat(string message)
+    {
+        var r = await _http.PostAsJsonAsync("chat", new ChatRequest(message), SendOptions);
+        return await r.Content.ReadFromJsonAsync<ChatResponse>(JsonOptions);
+    }
+
     // File Browser
     public async Task<BrowseResponse?> BrowseFolder(string? path = null)
     {

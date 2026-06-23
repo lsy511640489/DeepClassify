@@ -52,6 +52,13 @@ public record GraphResponse(List<GraphNode> Nodes, List<object> Edges);
 
 public record RegisterRequest(string Path);
 
+// Chat
+public record ChatRequest(string Message);
+
+public record ChatRecommendation(string Name, string Url, string Description, string Source);
+
+public record ChatResponse(string Reply, List<ChatRecommendation>? Recommendations);
+
 public record BrowseItem(string Name, string Path, string Type);
 
 public record BrowseResponse(string Current, string? Parent, List<BrowseItem> Items);

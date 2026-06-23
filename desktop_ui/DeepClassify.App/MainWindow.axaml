@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DeepClassify.App.ViewModels"
+        xmlns:views="using:DeepClassify.App.Views"
         x:Class="DeepClassify.App.MainWindow"
         Title="DeepClassify — 代码工程管理" Width="1280" Height="800"
         MinWidth="960" MinHeight="600"
@@ -12,33 +13,41 @@
 
     <DockPanel>
         <!-- Sidebar -->
-        <Border DockPanel.Dock="Left" Width="200"
-                Background="#f8fafc" Padding="12"
+        <Border DockPanel.Dock="Left" Width="220"
+                Background="#f8fafc" Padding="8"
                 BorderBrush="{DynamicResource ThemeAccent}" BorderThickness="0,0,2,0">
-            <StackPanel Spacing="2">
-                <TextBlock Text="DeepClassify" FontSize="18" FontWeight="Bold"
-                           Foreground="{DynamicResource ThemeAccent}" Margin="0,0,0,16" />
-                <Button Content="📊 仪表盘" Command="{Binding NavigateCommand}"
-                        CommandParameter="dashboard"
-                        Background="Transparent" Foreground="#334155"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
-                <Button Content="📂 浏览" Command="{Binding NavigateCommand}"
-                        CommandParameter="browse"
-                        Background="Transparent" Foreground="#334155"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
-                <Button Content="🔍 搜索" Command="{Binding NavigateCommand}"
-                        CommandParameter="search"
-                        Background="Transparent" Foreground="#334155"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
-                <Button Content="⚙️ 设置" Command="{Binding NavigateCommand}"
-                        CommandParameter="settings"
-                        Background="Transparent" Foreground="#334155"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="12,8" BorderThickness="0" CornerRadius="6" />
-            </StackPanel>
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Navigation -->
+                <StackPanel Grid.Row="0" Spacing="2" Margin="4,4,4,8">
+                    <TextBlock Text="DeepClassify" FontSize="18" FontWeight="Bold"
+                               Foreground="{DynamicResource ThemeAccent}" Margin="0,0,0,12" />
+                    <Button Content="📊 仪表盘" Command="{Binding NavigateCommand}"
+                            CommandParameter="dashboard"
+                            Background="Transparent" Foreground="#334155"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Padding="12,8" BorderThickness="0" CornerRadius="6" />
+                    <Button Content="📂 浏览" Command="{Binding NavigateCommand}"
+                            CommandParameter="browse"
+                            Background="Transparent" Foreground="#334155"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Padding="12,8" BorderThickness="0" CornerRadius="6" />
+                    <Button Content="🔍 搜索" Command="{Binding NavigateCommand}"
+                            CommandParameter="search"
+                            Background="Transparent" Foreground="#334155"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Padding="12,8" BorderThickness="0" CornerRadius="6" />
+                    <Button Content="⚙️ 设置" Command="{Binding NavigateCommand}"
+                            CommandParameter="settings"
+                            Background="Transparent" Foreground="#334155"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Padding="12,8" BorderThickness="0" CornerRadius="6" />
+                </StackPanel>
+                <!-- AI Chat -->
+                <Border Grid.Row="2" BorderBrush="#e2e8f0" BorderThickness="0,1,0,0"
+                        Padding="4,8,4,0">
+                    <views:ChatView DataContext="{Binding ChatVm}" />
+                </Border>
+            </Grid>
         </Border>
 
         <!-- Content -->
