@@ -45,7 +45,19 @@ def build():
 
     # 隐藏导入 (PyInstaller 可能漏掉的)
     hidden_imports = [
-        "chromadb", "chromadb.db", "chromadb.api",
+        "chromadb", "chromadb.db", "chromadb.api", "chromadb.api.types",
+        "chromadb.config", "chromadb.errors", "chromadb.types",
+        "chromadb.segment", "chromadb.segment.impl",
+        "chromadb.segment.impl.vector",
+        "chromadb.segment.impl.vector.local_persistent_hnsw",
+        "chromadb.segment.impl.metadata",
+        "chromadb.segment.impl.metadata.sqlite",
+        "chromadb.ingest", "chromadb.ingest.impl",
+        "chromadb.auth", "chromadb.auth.token",
+        "chromadb.telemetry", "chromadb.telemetry.product",
+        "chromadb.utils", "chromadb.utils.embedding_functions",
+        "chromadb.execution", "chromadb.execution.executor",
+        "pypika", "pypika.queries",
         "sentence_transformers", "sentence_transformers.models",
         "torch", "torchvision",
         "uvicorn.logging", "uvicorn.loops", "uvicorn.loops.auto",

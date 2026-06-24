@@ -18,12 +18,42 @@ logger = get_logger("server")
 _ws_clients: set[WebSocket] = set()
 
 
+async def _auto_init() -> None:
+    """首次运行自动初始化：创建数据目录 + 数据库表。"""
+    from pathlib import Path
+
+    from ..utils.config import get_config
+    from ..storage.database import init_db_async
+
+    config = get_config()
+
+    # 确保数据目录存在
+    dirs = [
+        config["watch"]["inbox_path"],
+        config["storage"]["projects_root"],
+        config["storage"]["docs_root"],
+        config["storage"]["vectordb_path"],
+        "data/logs",
+    ]
+    for d in dirs:
+        Path(d).mkdir(parents=True, exist_ok=True)
+
+    # 初始化数据库表（幂等，已存在则跳过）
+    try:
+        await init_db_async()
+    except Exception:
+        logger.exception("数据库初始化失败")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期 — 启动 Watcher / 关闭清理。"""
     # === 启动 ===
     setup_logging()
     logger.info("DeepClassify 服务启动中...")
+
+    # 首次运行自动初始化（创建数据目录 + 数据库表）
+    await _auto_init()
 
     # 启动文件监听
     try:
