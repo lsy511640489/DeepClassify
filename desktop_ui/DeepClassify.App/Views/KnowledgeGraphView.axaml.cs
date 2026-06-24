@@ -36,7 +36,7 @@ public partial class KnowledgeGraphView : UserControl
 
     private void OnAnimationTick(object? s, EventArgs e)
     {
-        _rotationAngle += 0.003;
+        _rotationAngle += 0.01;
         if (_rotationAngle > 2 * Math.PI) _rotationAngle -= 2 * Math.PI;
         InvalidateVisual();
     }
