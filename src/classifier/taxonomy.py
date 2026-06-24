@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-TAXONOMY_PATH = Path(__file__).resolve().parent.parent.parent / "taxonomy.yaml"
+
+def _get_project_root() -> Path:
+    """获取项目根目录（兼容 PyInstaller 打包）。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent.parent
+
+
+TAXONOMY_PATH = _get_project_root() / "taxonomy.yaml"
 
 _taxonomy: dict[str, Any] | None = None
 

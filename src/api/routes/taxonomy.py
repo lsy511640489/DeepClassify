@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import yaml
@@ -9,8 +10,15 @@ from fastapi import APIRouter
 
 router = APIRouter(prefix="/taxonomy", tags=["taxonomy"])
 
+
+def _get_project_root() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent.parent.parent
+
+
 # 分类树文件路径
-TAXONOMY_PATH = Path(__file__).resolve().parent.parent.parent.parent / "taxonomy.yaml"
+TAXONOMY_PATH = _get_project_root() / "taxonomy.yaml"
 
 
 @router.get("")

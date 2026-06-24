@@ -16,9 +16,15 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 # Global LLM config override (set via /system/llm-config)
 import json as _json
+import sys as _sys
 from pathlib import Path as _Path
 
-_CONFIG_FILE = _Path(__file__).parent.parent.parent.parent / "data" / "llm_config.json"
+if getattr(_sys, "frozen", False):
+    _PROJECT_ROOT = _Path(_sys.executable).resolve().parent
+else:
+    _PROJECT_ROOT = _Path(__file__).parent.parent.parent.parent
+
+_CONFIG_FILE = _PROJECT_ROOT / "data" / "llm_config.json"
 _llm_config: dict = {}
 
 

@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Net.Http;
 using Avalonia;
 
 namespace DeepClassify.App;
@@ -16,7 +15,6 @@ class Program
         try
         {
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-            // Give backend time to flush before exit
             if (_backendProcess is { HasExited: false })
                 Thread.Sleep(300);
         }
@@ -35,25 +33,56 @@ class Program
     /// <summary>尝试启动后端服务，失败不阻塞桌面端启动。</summary>
     private static async Task TryStartBackendAsync()
     {
-        // 1. 后端已经在运行？
         if (await IsBackendAlive())
             return;
 
-        // 2. 找到后端项目根目录
-        var backendRoot = FindBackendRoot();
-        if (backendRoot == null)
-            return; // 找不到就跳过，让启动脚本兜底
+        var appDir = AppContext.BaseDirectory;
 
-        // 3. 启动后端进程
+        // 优先级 1: 同目录下的 backend.exe（PyInstaller 打包产物）
+        var backendExe = Path.Combine(appDir, "backend.exe");
+        if (File.Exists(backendExe))
+        {
+            if (StartProcess(backendExe, "", appDir))
+            {
+                await WaitForBackend();
+                return;
+            }
+        }
+
+        // 优先级 2: 子目录 backend/backend.exe
+        backendExe = Path.Combine(appDir, "backend", "backend.exe");
+        if (File.Exists(backendExe))
+        {
+            if (StartProcess(backendExe, "", Path.GetDirectoryName(backendExe)!))
+            {
+                await WaitForBackend();
+                return;
+            }
+        }
+
+        // 优先级 3: 开发模式 — uv run python
+        var backendRoot = FindBackendRoot();
+        if (backendRoot != null)
+        {
+            if (StartProcess("uv", "run python -m src.main", backendRoot))
+            {
+                await WaitForBackend();
+                return;
+            }
+        }
+    }
+
+    private static bool StartProcess(string fileName, string args, string workDir)
+    {
         try
         {
             _backendProcess = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
-                    FileName = "uv",
-                    Arguments = "run python -m src.main",
-                    WorkingDirectory = backendRoot,
+                    FileName = fileName,
+                    Arguments = args,
+                    WorkingDirectory = workDir,
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
@@ -63,21 +92,23 @@ class Program
             };
 
             _backendProcess.Start();
-            // 静默消费输出，避免缓冲区满导致进程挂起
             _ = ConsumeStreamAsync(_backendProcess.StandardOutput);
             _ = ConsumeStreamAsync(_backendProcess.StandardError);
-
-            // 4. 等待后端就绪（最多 30 秒）
-            for (int i = 0; i < 60; i++)
-            {
-                await Task.Delay(500);
-                if (await IsBackendAlive())
-                    return;
-            }
+            return true;
         }
         catch
         {
-            // uv 未安装 / 路径不对 — 静默跳过
+            return false;
+        }
+    }
+
+    private static async Task WaitForBackend()
+    {
+        for (int i = 0; i < 60; i++)
+        {
+            await Task.Delay(500);
+            if (await IsBackendAlive())
+                return;
         }
     }
 
@@ -106,7 +137,7 @@ class Program
         }
     }
 
-    /// <summary>向上搜索 pyproject.toml 找到后端根目录。</summary>
+    /// <summary>向上搜索 pyproject.toml 找到后端根目录（开发模式）。</summary>
     private static string? FindBackendRoot()
     {
         var dir = AppContext.BaseDirectory;

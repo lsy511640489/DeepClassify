@@ -3,14 +3,28 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 from dotenv import load_dotenv as _load_dotenv
 
-# 默认配置文件路径（相对于项目根目录）
-DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config.yaml"
+
+def _get_project_root() -> Path:
+    """获取项目根目录（兼容 PyInstaller 打包）。"""
+    if getattr(sys, "frozen", False):
+        # PyInstaller: exe 所在目录
+        return Path(sys.executable).resolve().parent
+    # 开发模式: 向上 3 级（src/utils/config.py → 项目根）
+    return Path(__file__).resolve().parent.parent.parent
+
+
+# 默认配置文件路径
+DEFAULT_CONFIG_PATH = _get_project_root() / "config.yaml"
+
+# 项目根目录（供其他模块使用）
+PROJECT_ROOT = _get_project_root()
 
 # 配置单例
 _config: dict[str, Any] | None = None

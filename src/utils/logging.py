@@ -7,7 +7,10 @@ import sys
 from pathlib import Path
 
 # 项目根目录
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if getattr(sys, "frozen", False):
+    PROJECT_ROOT = Path(sys.executable).resolve().parent
+else:
+    PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 # 全局 logger 缓存
 _loggers: dict[str, logging.Logger] = {}
