@@ -11,9 +11,9 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <DockPanel>
+    <Grid ColumnDefinitions="220,6,*">
         <!-- Sidebar -->
-        <Border DockPanel.Dock="Left" Width="220"
+        <Border Grid.Column="0"
                 Background="#f8fafc" Padding="8"
                 BorderBrush="{DynamicResource ThemeAccent}" BorderThickness="0,0,2,0">
             <Grid RowDefinitions="Auto,0.6*,1.4*">
@@ -51,7 +51,13 @@
             </Grid>
         </Border>
 
+        <!-- 拖拽分隔条 -->
+        <GridSplitter Grid.Column="1" Width="6"
+                      Background="Transparent"
+                      ResizeDirection="Columns"
+                      Cursor="SizeWestEast" />
+
         <!-- Content -->
-        <ContentControl Content="{Binding CurrentView}" />
-    </DockPanel>
+        <ContentControl Grid.Column="2" Content="{Binding CurrentView}" />
+    </Grid>
 </Window>

@@ -9,9 +9,13 @@ const NAV_ITEMS = [
   { to: '/settings', label: '设置', icon: '⚙️' },
 ]
 
-export function Sidebar() {
+export function Sidebar({ width = 224 }: { width?: number }) {
   return (
-    <aside className="w-56 bg-[var(--color-surface)] border-r border-[var(--color-border)] flex flex-col shrink-0">
+    <aside
+      id="deepclassify-sidebar"
+      className="bg-[var(--color-surface)] border-r border-[var(--color-border)] flex flex-col overflow-hidden"
+      style={{ flex: `0 0 ${width}px` }}
+    >
       {/* Logo */}
       <div className="p-5 border-b border-[var(--color-border)]">
         <h1 className="text-lg font-bold tracking-tight text-[var(--color-text)]">
