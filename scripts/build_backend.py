@@ -34,7 +34,14 @@ def build():
     """运行 PyInstaller 构建。"""
     DIST.mkdir(parents=True, exist_ok=True)
 
-    # 数据文件: 模板 + taxonomy.yaml (用绝对路径避免 PyInstaller 解析问题)
+    # 定位 site-packages 中的 chromadb 依赖文件
+    import site as _site
+    _site_packages = _site.getsitepackages()[0]
+    _chromadb_migrations = str(Path(_site_packages) / "chromadb" / "migrations")
+    _chromadb_log_config = str(Path(_site_packages) / "chromadb" / "log_config.yml")
+    _rust_pyd = str(Path(_site_packages) / "chromadb_rust_bindings" / "chromadb_rust_bindings.pyd")
+
+    # 数据文件: 模板 + taxonomy.yaml + chromadb 运行时文件 (用绝对路径避免 PyInstaller 解析问题)
     templates_src = str(ROOT / "src" / "documentor" / "templates")
     taxonomy_src = str(ROOT / "taxonomy.yaml")
     data_args = [
@@ -43,20 +50,45 @@ def build():
 
     ]
 
+    # ChromaDB SQL 迁移文件 (运行时初始化内部数据库必需)
+    if Path(_chromadb_migrations).exists():
+        data_args += [
+            "--add-data", f"{_chromadb_migrations}{';'}chromadb/migrations",
+        ]
+    # ChromaDB 日志配置
+    if Path(_chromadb_log_config).exists():
+        data_args += [
+            "--add-data", f"{_chromadb_log_config}{';'}chromadb",
+        ]
+
+    # chromadb_rust_bindings .pyd (原生层，PyInstaller 可能不自动收集)
+    binary_args = []
+    if Path(_rust_pyd).exists():
+        binary_args += [
+            "--add-binary", f"{_rust_pyd}{';'}chromadb_rust_bindings",
+        ]
+
     # 隐藏导入 (PyInstaller 可能漏掉的)
     hidden_imports = [
+        # ChromaDB core + Rust API (v1.5.x default impl)
         "chromadb", "chromadb.db", "chromadb.api", "chromadb.api.types",
+        "chromadb.api.rust",        # Default chroma_api_impl (RustBindingsAPI)
         "chromadb.config", "chromadb.errors", "chromadb.types",
         "chromadb.segment", "chromadb.segment.impl",
         "chromadb.segment.impl.vector",
         "chromadb.segment.impl.vector.local_persistent_hnsw",
         "chromadb.segment.impl.metadata",
         "chromadb.segment.impl.metadata.sqlite",
+        "chromadb.segment.impl.manager.local",  # Default segment manager
         "chromadb.ingest", "chromadb.ingest.impl",
+        "chromadb.ingest.impl.simple_policy",   # Default ingest policy
+        "chromadb.db.impl.sqlite",              # Default sysdb / producer / consumer
         "chromadb.auth", "chromadb.auth.token",
         "chromadb.telemetry", "chromadb.telemetry.product",
         "chromadb.utils", "chromadb.utils.embedding_functions",
         "chromadb.execution", "chromadb.execution.executor",
+        "chromadb.execution.executor.local",    # Default executor
+        "chromadb_rust_bindings",               # Native .pyd (separate package)
         "pypika", "pypika.queries",
         "sentence_transformers", "sentence_transformers.models",
         "torch", "torchvision",
@@ -86,6 +118,7 @@ def build():
         "--specpath", str(ROOT / "build"),
         "--noconfirm",
         *data_args,
+        *binary_args,
         *(f"--hidden-import={m}" for m in hidden_imports),
         str(ROOT / "src" / "main.py"),
     ]
@@ -100,8 +133,47 @@ def build():
     print("[OK] backend.exe 构建成功")
 
 
-def post_build():
-    """构建后处理：复制运行时文件到 dist/backend/。"""
+def _pre_download_model(dist_dir: Path) -> None:
+    """预下载 sentence-transformers 嵌入模型到分发包的 model_cache 目录。
+
+    这样打包后的应用无需联网即可加载模型，避免 8 秒超时导致语义搜索不可用。
+    """
+    import yaml as _yaml
+
+    config_path = dist_dir / "config.yaml"
+    if not config_path.exists():
+        print("[WARN] config.yaml 不存在，跳过模型预下载")
+        return
+
+    with open(config_path, "r", encoding="utf-8") as f:
+        config = _yaml.safe_load(f)
+
+    model_name = config.get("rag", {}).get("embedding_model", "all-MiniLM-L6-v2")
+    vectordb_path = config.get("storage", {}).get("vectordb_path", "./data/vectordb")
+    cache_dir = str(dist_dir / "data" / "model_cache")
+
+    print(f"-> 预下载嵌入模型: {model_name} -> {cache_dir}")
+    print("   (首次运行需从 HuggingFace 下载 ~120MB，请耐心等待)")
+
+    try:
+        from sentence_transformers import SentenceTransformer
+
+        # 使用较宽容的超时下载模型
+        model = SentenceTransformer(
+            model_name,
+            trust_remote_code=True,
+            cache_folder=cache_dir,
+        )
+        # 触发一次编码以验证模型可用
+        dim = model.get_sentence_embedding_dimension()
+        print(f"   [OK] 嵌入模型已缓存 (维度: {dim})")
+    except Exception as e:
+        print(f"   [WARN] 模型预下载失败: {e}")
+        print(f"   打包应用首次启动时将尝试在线下载（需网络连接）")
+
+
+def post_build(with_model: bool = True):
+    """构建后处理：复制运行时文件到 dist/backend/，预下载嵌入模型。"""
     print("-> 复制运行时文件...")
 
     # 复制 config.yaml 模板（用户可编辑）
@@ -118,6 +190,10 @@ def post_build():
     for subdir in ["inbox", "projects", "docs"]:
         keep = DIST / "data" / subdir / ".gitkeep"
         keep.touch()
+
+    # 预下载嵌入模型（使打包应用可离线运行语义搜索）
+    if with_model:
+        _pre_download_model(DIST)
 
     print("[OK] 运行时文件就绪")
     print(f"\n输出: {DIST / 'backend.exe'}")

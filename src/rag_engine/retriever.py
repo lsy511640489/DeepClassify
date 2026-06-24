@@ -27,7 +27,7 @@ async def search(query: str, top_k: int | None = None) -> list[dict]:
         q_embedding = embed_text(query)
         semantic_hits = search_similar(q_embedding, top_k=top_k * 2)
     except Exception as e:
-        logger.debug(f"语义搜索跳过（嵌入模型不可用）: {e}")
+        logger.warning(f"语义搜索跳过，降级为纯关键词搜索: {e}")
 
     # 2. 关键词搜索 (SQLite FTS5)
     keyword_hits = await _keyword_search(query, top_k=top_k * 2)

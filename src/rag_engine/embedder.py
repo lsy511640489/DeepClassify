@@ -45,40 +45,64 @@ def _load_model_sync() -> None:
 
     logger.info(f"加载嵌入模型: {name} (local_only={local_only}) ...")
 
-    def _do_load():
-        from sentence_transformers import SentenceTransformer
-        return SentenceTransformer(name, trust_remote_code=True,
-                                    cache_folder=cache_dir, local_files_only=local_only)
+    # 超时时间: 有缓存 30s，无缓存首次下载 120s
+    load_timeout = 30 if local_only else 120
+    max_retries = 2
+    last_error = None
 
     import concurrent.futures
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-    future = pool.submit(_do_load)
-    try:
-        _model = future.result(timeout=15 if local_only else 8)
-        _model_name = name
-        _ready = True
-        _error = None
+
+    for attempt in range(max_retries):
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+
+        def _do_load():
+            from sentence_transformers import SentenceTransformer
+            return SentenceTransformer(name, trust_remote_code=True,
+                                        cache_folder=cache_dir, local_files_only=local_only)
+
+        future = pool.submit(_do_load)
         try:
-            dim = _model.get_embedding_dimension()
-        except AttributeError:
-            dim = _model.get_sentence_embedding_dimension()
-        logger.info(f"嵌入模型已就绪 (维度: {dim})")
-    except concurrent.futures.TimeoutError:
-        _error = "模型加载超时"
-        _ready = False
-        future.cancel()
-        logger.warning(f"嵌入模型不可用: {_error}")
-    except Exception as e:
-        _error = str(e)[:200]
-        _ready = False
-        logger.warning(f"嵌入模型不可用: {_error}")
-    pool.shutdown(wait=False)
+            _model = future.result(timeout=load_timeout)
+            _model_name = name
+            _ready = True
+            _error = None
+            try:
+                dim = _model.get_embedding_dimension()
+            except AttributeError:
+                dim = _model.get_sentence_embedding_dimension()
+            logger.info(f"嵌入模型已就绪 (维度: {dim})")
+            pool.shutdown(wait=False)
+            return
+        except concurrent.futures.TimeoutError:
+            last_error = f"模型加载超时 ({load_timeout}s)"
+            future.cancel()
+        except Exception as e:
+            last_error = str(e)[:200]
+        finally:
+            pool.shutdown(wait=False)
+
+        if attempt < max_retries - 1:
+            logger.warning(f"模型加载失败 (尝试 {attempt + 1}/{max_retries}): {last_error}，重试中...")
+            import time
+            time.sleep(2)
+
+    _error = last_error or "未知错误"
+    _ready = False
+    logger.warning(
+        f"嵌入模型不可用，语义搜索将被禁用。"
+        f"原因: {_error}。"
+        f"解决方案: 1) 确保网络连接正常（首次需下载模型 ~120MB）; "
+        f"2) 或将模型手动放入 {cache_dir}"
+    )
 
 
 def embed_text(text: str) -> list[float]:
     _load_model_sync()
     if not _ready:
-        raise RuntimeError(_error or "嵌入模型未就绪")
+        raise RuntimeError(
+            f"语义搜索不可用：嵌入模型未就绪 ({_error or '未知错误'})。"
+            f"将降级为关键词搜索。"
+        )
     vec = _model.encode(text, normalize_embeddings=True)
     return vec.tolist()
 
@@ -86,7 +110,10 @@ def embed_text(text: str) -> list[float]:
 def embed_batch(texts: list[str], batch_size: int = 32) -> list[list[float]]:
     _load_model_sync()
     if not _ready:
-        raise RuntimeError(_error or "嵌入模型未就绪")
+        raise RuntimeError(
+            f"索引嵌入不可用：嵌入模型未就绪 ({_error or '未知错误'})。"
+            f"将仅建立关键词索引。"
+        )
     vecs = _model.encode(texts, normalize_embeddings=True, batch_size=batch_size, show_progress_bar=False)
     return vecs.tolist()
 

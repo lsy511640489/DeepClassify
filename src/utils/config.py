@@ -88,6 +88,37 @@ def _resolve_paths(config: dict, project_root: Path) -> None:
         if val and not os.path.isabs(val):
             _set_nested(config, key, str(project_root / val))
 
+    # 特殊处理：sqlite database_url（URL 格式，不是纯文件路径）
+    db_url = _get_nested(config, "storage.database_url")
+    if db_url and isinstance(db_url, str):
+        _set_nested(config, "storage.database_url", _resolve_db_url(db_url, project_root))
+
+
+def _resolve_db_url(url: str, project_root: Path) -> str:
+    """将 SQLite 相对路径 URL 解析为绝对路径 URL。
+
+    "sqlite+aiosqlite:///data/db.sqlite"
+    → "sqlite+aiosqlite:////absolute/path/to/data/db.sqlite"
+    """
+    import re as _re
+
+    # 匹配 sqlite URL 格式: scheme:///path 或 scheme:////path
+    m = _re.match(r'^(sqlite(?:\+[^:]+)?:///)(.+)$', url)
+    if not m:
+        return url  # 不是 sqlite URL，保持原样
+
+    prefix, path_part = m.group(1), m.group(2)
+
+    # Windows 绝对路径 (C:\...) 或 Unix 绝对路径 (/...)
+    if _re.match(r'^[A-Za-z]:[\\/]', path_part) or path_part.startswith("/"):
+        return url  # 已是绝对路径
+
+    # 相对路径 → 绝对路径
+    abs_path = str((project_root / path_part).resolve())
+    # Windows 路径转为 URL 友好格式
+    abs_path = abs_path.replace("\\", "/")
+    return prefix + abs_path
+
 
 def _apply_env_overrides(config: dict) -> None:
     """应用环境变量覆盖（DEEPC_ 前缀）。"""

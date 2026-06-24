@@ -68,6 +68,7 @@ async def chat_endpoint(req: ChatRequest):
     local_results = await rag_search(msg, top_k=5)
     seen_ids: set[str] = set()
     recommendations: list[RecommendedProject] = []
+    local_context_parts: list[str] = []
 
     for r in local_results:
         pid = r.get("project_id", "")
@@ -82,35 +83,49 @@ async def chat_endpoint(req: ChatRequest):
                 description=desc,
                 source="local",
             ))
+            # 构建详细的上下文（包含匹配片段的实际内容）
+            score = r.get("best_score", 0)
+            source_label = r.get("source", "semantic")
+            chunk_texts = []
+            for i, c in enumerate(chunks):
+                section = c.get("section", "")
+                text = c.get("text", "")
+                header = f"  [{section}] " if section else "  "
+                chunk_texts.append(f"{header}{text[:300]}")
+            local_context_parts.append(
+                f"### {name} (匹配度: {score:.0%}, 来源: {source_label})\n"
+                + "\n".join(chunk_texts)
+            )
 
-    # 2. 用 LLM 生成推荐回复 + 外部项目建议
-    local_names = [r.name for r in recommendations]
-    local_text = "\n".join(f"- {n}" for n in local_names) if local_names else "（无本地匹配）"
+    # 2. 构建富含上下文的 prompt
+    local_context = "\n\n".join(local_context_parts) if local_context_parts else "（本地无匹配工程）"
 
     prompt = f"""用户正在寻找："{msg}"
 
-本地已索引的匹配工程：
-{local_text}
+【本地知识库检索结果 — 以下是从本地已索引工程中匹配到的实际内容】
 
-请：
-1. 用友好的语气回复用户，介绍找到的本地工程（如果有的话）
-2. 根据你的知识，推荐 2-3 个优质的外网开源项目（GitHub 链接），这些项目与用户需求相关
+{local_context}
 
-3. 使用 Markdown 格式组织回复，用标题、列表、加粗等增强可读性"""
+【你的任务】
+请基于上述本地检索到的实际内容来回答用户：
+1. 如果本地有匹配的工程，介绍它们是什么、做什么的（依据上面提供的实际文档内容，不要编造）
+2. 清晰标注哪些信息来自本地知识库
+3. 如果本地结果不满足用户需求，可以额外推荐 2-3 个相关的知名开源项目（GitHub 链接），但要明确标注为「外部推荐」
+4. 使用 Markdown 格式组织回复"""
 
     try:
-        reply = await llm_chat(prompt, system="你是工程推荐助手，帮用户找到合适的代码工程。", temperature=0.5, max_tokens=2048)
+        reply = await llm_chat(prompt, system="你是工程推荐助手，帮用户找到合适的代码工程。请严格基于提供的检索内容回答，不要编造本地工程的信息。", temperature=0.5, max_tokens=2048)
         if not reply:
-            reply = _fallback_reply(local_names, msg)
+            reply = _fallback_reply(local_context_parts, msg)
     except Exception:
-        reply = _fallback_reply(local_names, msg)
+        reply = _fallback_reply(local_context_parts, msg)
 
     return ChatResponse(reply=reply, recommendations=recommendations)
 
 
-def _fallback_reply(local_names: list[str], query: str) -> str:
-    if local_names:
-        return f"根据你的需求「{query}」，我在本地找到以下相关工程：\n" + "\n".join(f"- {n}" for n in local_names)
+def _fallback_reply(context_parts: list[str], query: str) -> str:
+    if context_parts:
+        return f"根据你的需求「{query}」，我在本地找到以下相关工程：\n" + "\n".join(context_parts)
     return f"抱歉，本地没有找到与「{query}」匹配的工程。请尝试其他关键词，或先注册更多工程。"
 
 
@@ -142,19 +157,28 @@ async def chat_stream(req: ChatRequest):
     # RAG 搜索本地工程
     local_results = await rag_search(msg, top_k=5)
     seen: set[str] = set()
-    items: list[str] = []
+    context_parts: list[str] = []
 
     for r in (local_results or []):
         name = r.get("project_name", "")
         if name and name not in seen:
             seen.add(name)
             score = r.get("best_score", 0)
+            source_label = r.get("source", "semantic")
             chunks = r.get("matched_chunks", [])
-            desc = chunks[0]["text"][:150] if chunks else ""
-            items.append(f"- {name} (匹配度{score:.0%}): {desc}")
+            chunk_texts = []
+            for c in chunks:
+                section = c.get("section", "")
+                text = c.get("text", "")
+                header = f"  [{section}] " if section else "  "
+                chunk_texts.append(f"{header}{text[:300]}")
+            context_parts.append(
+                f"### {name} (匹配度: {score:.0%}, 来源: {source_label})\n"
+                + "\n".join(chunk_texts)
+            )
 
     # 关键词兜底
-    if len(items) < 3:
+    if len(context_parts) < 3:
         try:
             from ...storage.database import get_session_factory
             from sqlalchemy import text
@@ -176,26 +200,29 @@ async def chat_stream(req: ChatRequest):
                         pname = row[0]
                         if pname and pname not in seen:
                             seen.add(pname)
-                            items.append(f"- {pname}")
-                            if len(items) >= 8:
+                            context_parts.append(f"### {pname}\n  （关键词匹配，无详细内容）")
+                            if len(context_parts) >= 8:
                                 break
-                    if len(items) >= 8:
+                    if len(context_parts) >= 8:
                         break
         except Exception:
             pass
 
-    local_text = "\n".join(items) if items else "（无本地匹配）"
+    local_context = "\n\n".join(context_parts) if context_parts else "（本地无匹配工程）"
 
     prompt = f"""用户问题：「{msg}」
 
-本地知识库中的匹配工程：
-{local_text}
+【本地知识库检索结果 — 以下是从本地已索引工程中匹配到的实际内容】
 
-请用友好的中文回复用户：
-1. 首先介绍本地找到的相关工程（如果有），说明它们的特点和用途
-2. 如果本地没有合适的，可以推荐相关的开源项目或工具（含 GitHub 链接）
-3. 使用 Markdown 格式组织回复，用标题、列表、代码块等增强可读性
-请回复完整内容，不要只回一两个字。"""
+{local_context}
+
+【你的任务】
+请基于上述本地检索到的实际内容来回答用户：
+1. 如果本地有匹配的工程，介绍它们是什么、做什么的（依据上面提供的实际文档内容）
+2. 清晰标注哪些信息来自本地知识库，哪些是外部推荐
+3. 如果本地结果不足以满足用户需求，可以额外推荐相关的知名开源项目（含 GitHub 链接），标注为「外部推荐」
+4. 使用 Markdown 格式组织回复，用小标题、列表、代码块增强可读性
+5. 回复要完整丰富，不要只回一两句话"""
 
     async def token_stream():
         api_key = _llm_config.get("api_key") or os.environ.get("DEEPSEEK_API_KEY", "")
@@ -219,7 +246,7 @@ async def chat_stream(req: ChatRequest):
                     json={
                         "model": model,
                         "messages": [
-                            {"role": "system", "content": "你是工程推荐助手，用中文回复，内容要完整丰富。"},
+                            {"role": "system", "content": "你是工程推荐助手，用中文回复。请严格基于提供的本地检索内容回答，不要编造本地工程的信息。回复要完整丰富。"},
                             {"role": "user", "content": prompt},
                         ],
                         "temperature": 0.5,

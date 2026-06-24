@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
+from ...rag_engine.embedder import is_ready as is_embedder_ready, get_error as get_embedder_error
 from ...rag_engine.retriever import search as rag_search
 
 router = APIRouter(prefix="/search", tags=["search"])
@@ -21,14 +22,23 @@ async def search(req: SearchRequest):
     import time
     start = time.monotonic()
 
+    semantic_available = is_embedder_ready()
     results = await rag_search(req.query, top_k=req.top_k)
 
     elapsed_ms = round((time.monotonic() - start) * 1000)
-    return {
+    response = {
         "results": results,
         "total": len(results),
         "search_time_ms": elapsed_ms,
+        "semantic_available": semantic_available,
     }
+    if not semantic_available:
+        response["warning"] = (
+            "语义搜索当前不可用（嵌入模型未就绪），仅使用关键词匹配。"
+            f"原因: {get_embedder_error() or '未知'}。"
+            "请检查网络连接或联系管理员配置嵌入模型。"
+        )
+    return response
 
 
 @router.get("/suggestions")
