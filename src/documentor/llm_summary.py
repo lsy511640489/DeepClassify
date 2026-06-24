@@ -47,8 +47,10 @@ async def generate_llm_summary(
     provider = cfg.get("llm_provider", "ollama")
     if provider == "deepseek":
         import os
-        if not os.environ.get("DEEPSEEK_API_KEY"):
-            logger.warning("LLM 摘要跳过：未设置 DEEPSEEK_API_KEY")
+        from ..llm_client import _load_persisted_config
+        persisted = _load_persisted_config()
+        if not (persisted.get("api_key") or os.environ.get("DEEPSEEK_API_KEY")):
+            logger.warning("LLM 摘要跳过：未设置 DeepSeek API Key")
             return None
 
     category = "/".join(p for p in [classification.l1, classification.l2, classification.l3] if p)

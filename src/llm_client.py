@@ -5,6 +5,8 @@ from __future__ import annotations
 import json as _json
 import os
 import re
+import sys
+from pathlib import Path
 
 import httpx
 
@@ -12,6 +14,24 @@ from .utils.config import get_config
 from .utils.logging import get_logger
 
 logger = get_logger("llm")
+
+
+def _get_project_root() -> Path:
+    """获取项目根目录（兼容 PyInstaller 打包）。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent.parent
+
+
+def _load_persisted_config() -> dict:
+    """读取 UI 保存的 LLM 配置（data/llm_config.json）。"""
+    try:
+        config_file = _get_project_root() / "data" / "llm_config.json"
+        if config_file.exists():
+            return _json.loads(config_file.read_text())
+    except Exception:
+        pass
+    return {}
 
 
 async def chat(
@@ -81,14 +101,16 @@ async def chat_json(
 
 async def _call_deepseek(prompt: str, system: str, temperature: float,
                           max_tokens: int, cfg: dict, model: str = "") -> str | None:
-    api_key = os.environ.get("DEEPSEEK_API_KEY", "")
+    # 优先用 UI 保存的 Key，其次环境变量
+    persisted = _load_persisted_config()
+    api_key = persisted.get("api_key") or os.environ.get("DEEPSEEK_API_KEY", "")
     if not api_key:
-        logger.warning("未设置 DEEPSEEK_API_KEY 环境变量")
+        logger.warning("未设置 DeepSeek API Key（请在设置页面配置）")
         return None
 
     if not model:
         model = cfg.get("deepseek_model", "deepseek-chat")
-    base_url = cfg.get("deepseek_base_url", "https://api.deepseek.com")
+    base_url = cfg.get("deepseek_base_url") or persisted.get("base_url") or "https://api.deepseek.com"
 
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:

@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from ...llm_client import chat as llm_chat
 from ...rag_engine.retriever import search as rag_search
 
 router = APIRouter(prefix="/chat", tags=["chat"])
