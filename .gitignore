@@ -48,3 +48,4 @@ Thumbs.db
 .coverage
 htmlcov/
 data/database.sqlite*
+publish/
