@@ -49,3 +49,9 @@ Thumbs.db
 htmlcov/
 data/database.sqlite*
 publish/
+
+# Images
+/images/*
+
+# Design assets
+/design-assets/*
